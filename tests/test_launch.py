@@ -782,5 +782,6 @@ class TestFilesAndMore(Launch):
     def test_version_and_pages(self):
         import app as app_module
         self.assertEqual(app_module.VERSION, "1.4")
+        self.assertEqual(self.app.test_client().get("/healthz").get_json()["version"], "1.4")
         for url in ("/share", "/qr", "/admin/report", "/workspace/directory", "/reports/estimates", "/admin/system"):
             self.html(url)

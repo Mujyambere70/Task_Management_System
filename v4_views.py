@@ -486,4 +486,3 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
             return api_error(400, str(e))
         return jsonify(ok=True), 201
 
-    app.config["VERSION_TEXT"] = "4.0"

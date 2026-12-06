@@ -72,6 +72,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
         MAX_CONTENT_LENGTH=21 * 1024 * 1024,              # the real file limit is a site setting (1-20 MB)
         JOBS=not testing and env.get("RUN_JOBS", "1") != "0",
         APP_URL=env.get("APP_URL", "").rstrip("/"),
+        VERSION_TEXT=VERSION,
     )
     i18n.overrides_source = store.ui_overrides          # words changed in Admin -> Translations
     i18n.clear_overrides()

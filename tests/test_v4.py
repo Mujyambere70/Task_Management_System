@@ -791,7 +791,7 @@ class TestSecurityAndSpeed(V4):
     def test_healthz(self):
         r = self.app.test_client().get("/healthz")
         self.assertEqual(r.get_json()["database"], "ok")
-        self.assertEqual(r.get_json()["version"], "4.0")
+        self.assertEqual(r.get_json()["version"], "1.4")
 
     def test_theme(self):
         self.post("/settings/theme", {"theme": "dark"})
