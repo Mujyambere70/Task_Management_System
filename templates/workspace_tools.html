@@ -9,6 +9,7 @@
   {% for key, label in [('board', 'Board columns'), ('fields', 'Custom fields'), ('automations', 'Automations'), ('webhooks', 'Webhooks')] %}
   <a href="{{ url_for('workspace_tools', section=key) }}" class="{{ 'on' if section == key }}">{{ label }}</a>
   {% endfor %}
+  <a href="{{ url_for('workspace_directory') }}">Directory (SCIM)</a>
 </nav>
 
 {% if section == 'board' %}
@@ -102,14 +103,18 @@
     <tr class="{{ 'muted' if not r.active }}">
       <td><b translate="no">{{ r.name }}</b>
         <div class="small muted"><span>{{ TRIGGERS[r.trigger_kind] }}</span>{% if r.trigger_value %} <span>{{ STATUS_NAMES[r.trigger_value] }}</span>{% endif %}{% if r.project_id %} · <span translate="no">{{ (projects|selectattr('id', 'equalto', r.project_id)|map(attribute='name')|first) or '' }}</span>{% endif %}
-          → <span>{{ ACTIONS[r.action_kind] }}</span>
-          {% if r.action_kind in ('assign', 'notify') %}<span translate="no">{{ (members|selectattr('id', 'equalto', r.action_value|int)|map(attribute='name')|first) or '' }}</span>
-          {% elif r.action_kind == 'priority' %}<span>{{ PRIORITY_NAMES[r.action_value] }}</span>
-          {% elif r.action_kind == 'status' %}<span>{{ STATUS_NAMES[r.action_value] }}</span>
-          {% elif r.action_kind == 'label' %}<span translate="no">{{ (labels|selectattr('id', 'equalto', r.action_value|int)|map(attribute='name')|first) or '' }}</span>
-          {% else %}{{ r.action_value }}{% endif %}</div></td>
+{% if r.trigger_kind == 'scheduled' %} <span>{{ SCHEDULES.get(r.trigger_value, '') }}</span>{% endif %}
+          {% for c, v in rule_conditions(r) %}<br>✓ <span>{{ CONDITIONS[c] }}</span> {% if c in ('priority',) %}<span>{{ PRIORITY_NAMES[v] }}</span>{% elif c == 'status' %}<span>{{ STATUS_NAMES[v] }}</span>{% elif c == 'assignee' %}<span translate="no">{{ (members|selectattr('id', 'equalto', v|int)|map(attribute='name')|first) or '' }}</span>{% elif c == 'label' %}<span translate="no">{{ (labels|selectattr('id', 'equalto', v|int)|map(attribute='name')|first) or '' }}</span>{% else %}<span translate="no">{{ v }}</span>{% endif %}{% endfor %}
+          {% for k, v in rule_actions(r) %}<br>→ <span>{{ ACTIONS[k] }}</span>
+          {% if k in ('assign', 'notify') %}<span translate="no">{{ (members|selectattr('id', 'equalto', v|int)|map(attribute='name')|first) or '' }}</span>
+          {% elif k == 'priority' %}<span>{{ PRIORITY_NAMES[v] }}</span>
+          {% elif k == 'status' %}<span>{{ STATUS_NAMES[v] }}</span>
+          {% elif k == 'label' %}<span translate="no">{{ (labels|selectattr('id', 'equalto', v|int)|map(attribute='name')|first) or '' }}</span>
+          {% else %}{{ v }}{% endif %}{% endfor %}</div></td>
       <td>{{ r.runs }}</td>
       <td class="nowrap">
+        {% if r.trigger_kind == 'scheduled' %}<form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="run"><input type="hidden" name="rule_id" value="{{ r.id }}">
+          <button class="btn btn-light sm">Run now</button></form>{% endif %}
         <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="rule_id" value="{{ r.id }}">
           <button class="btn btn-light sm">{{ 'Pause' if r.active else 'Continue' }}</button></form>
         <form method="post" class="inline" data-confirm="Delete this rule?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="rule_id" value="{{ r.id }}">
@@ -125,15 +130,34 @@
     <label>Name<input name="name" maxlength="60" placeholder="Review goes to the tester"></label>
     <label>When<select name="trigger_kind">{% for k, n in TRIGGERS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
     <label data-show-when="moved_to">State<select name="trigger_value">{% for k, n in STATUSES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    <label data-show-when="scheduled">How often<select name="schedule">{% for k, n in SCHEDULES.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
     <label>Only in project<select name="project_id"><option value="">Any project</option>{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
-    <label>Then<select name="action_kind" data-picks="1">{% for k, n in ACTIONS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
-    <label data-pick="assign notify">Person<select data-for="assign notify">{% for u in members %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select></label>
-    <label data-pick="priority">Priority<select data-for="priority">{% for k, n in PRIORITIES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
-    <label data-pick="status">State<select data-for="status">{% for k, n in STATUSES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
-    <label data-pick="label">Label<select data-for="label">{% for lb in labels %}<option value="{{ lb.id }}">{{ lb.name }}</option>{% endfor %}</select></label>
-    <label data-pick="due_in">Days from today<input type="number" min="0" max="365" value="3" data-for="due_in"></label>
-    <input type="hidden" name="action_value" id="actionValue">
-    <p class="small muted">A change made by a rule does not start other rules, so rules can never run in a circle.</p>
+    <fieldset class="rule-part" data-rows="cond" data-max="5"><legend>Only if (every condition must be true)</legend>
+      <template><div class="rule-row">
+        <select name="cond_field" data-kind="1">{% for k, n in CONDITIONS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select data-for="priority" aria-label="Priority">{% for k, n in PRIORITIES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select data-for="status" aria-label="State">{% for k, n in STATUSES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select data-for="assignee" aria-label="Person">{% for u in members %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+        <select data-for="label" aria-label="Label">{% for lb in labels %}<option value="{{ lb.id }}">{{ lb.name }}</option>{% endfor %}</select>
+        <input data-for="title_has" maxlength="40" placeholder="bug" aria-label="Words">
+        <input data-for="due_within" type="number" min="0" max="365" value="2" aria-label="Days">
+        <input type="hidden" name="cond_value">
+        <button type="button" class="icon-btn sm" data-remove="1" title="Remove" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div></template>
+      <button type="button" class="btn btn-light sm" data-add="1"><svg class="i"><use href="#i-plus"/></svg> Add a condition</button>
+    </fieldset>
+    <fieldset class="rule-part" data-rows="act" data-max="5" data-start="1"><legend>Then (up to 5 actions, in this order)</legend>
+      <template><div class="rule-row">
+        <select name="action_kind" data-kind="1">{% for k, n in ACTIONS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select data-for="assign notify" aria-label="Person">{% for u in members %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+        <select data-for="priority" aria-label="Priority">{% for k, n in PRIORITIES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select data-for="status" aria-label="State">{% for k, n in STATUSES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select data-for="label" aria-label="Label">{% for lb in labels %}<option value="{{ lb.id }}">{{ lb.name }}</option>{% endfor %}</select>
+        <input data-for="due_in" type="number" min="0" max="365" value="3" aria-label="Days from today">
+        <input type="hidden" name="action_value">
+        <button type="button" class="icon-btn sm" data-remove="1" title="Remove" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div></template>
+      <button type="button" class="btn btn-light sm" data-add="1"><svg class="i"><use href="#i-plus"/></svg> Add an action</button>
+    </fieldset>
+    <p class="small muted">A change made by a rule does not start other rules, so rules can never run in a circle. A rule on a schedule runs once on its day over the open tasks (at most 200).</p>
     <div class="form-actions"><button class="btn btn-primary">Save rule</button></div>
   </form>
 </section>

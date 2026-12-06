@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}QR codes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>QR codes</h1><p class="muted">Dynamic codes for posters, desks and printed reports. The printed code never changes: you can change where it leads at any time, and TaskFlow counts every scan.</p></div>
+  <a class="btn btn-light" href="{{ url_for('share_links') }}"><svg class="i"><use href="#i-share"/></svg> Share links</a>
+</div>
+{% macro targets(prefix, current=None) %}
+  <label data-pick="board">Board<select name="target_board"><option value="0">The whole workspace</option>{% for p in projects %}<option translate="no" value="{{ p.id }}" {{ 'selected' if current and current.kind == 'board' and current.target_id == p.id }}>{{ p.name }}</option>{% endfor %}</select></label>
+  <label data-pick="task">Task<select name="target_task">{% for t in tasks %}<option translate="no" value="{{ t.id }}" {{ 'selected' if current and current.kind == 'task' and current.target_id == t.id }}>{{ t.title }}</option>{% endfor %}</select></label>
+  <label data-pick="share">Share link<select name="target_share">{% for l in links %}<option translate="no" value="{{ l.id }}" {{ 'selected' if current and current.kind == 'share' and current.target_id == l.id }}>{{ l.title }}{% if l.note %} - {{ l.note[:40] }}{% endif %}</option>{% else %}<option value="">No share links yet</option>{% endfor %}</select></label>
+  <label data-pick="url">Web address<input name="target_url" placeholder="https://…" value="{{ current.target_url if current else '' }}" translate="no"></label>
+  <p data-pick="join" class="small muted">The invite link of the workspace: whoever scans the code can join it.</p>
+{% endmacro %}
+<div class="grid-2">
+<section class="card flush">
+  <div class="card-head pad"><h2><svg class="i"><use href="#i-qr"/></svg> Codes of this workspace</h2></div>
+  <div class="qr-list">
+  {% for q in codes %}
+  <article class="qr-item {{ 'muted' if not q.active }}">
+    <img src="{{ url_for('qr_image', qid=q.id, fmt='svg') }}" alt="QR code" width="112" height="112" loading="lazy">
+    <div class="qr-info">
+      <b translate="no">{{ q.label }}</b>
+      <div class="small muted"><span>{{ QR_KINDS[q.kind] }}</span>{% if q.kind == 'url' %} <span translate="no">· {{ q.target_url }}</span>{% endif %}</div>
+      <div class="small"><b>{{ q.scans }}</b> {{ 'scans' if q.scans != 1 else 'scan' }}{% if q.last_scan %} · {{ 'last {0}'|tr|replace('{0}', q.last_scan|ago) }}{% endif %}{% if not q.active %} · <span class="red">Switched off</span>{% endif %}</div>
+      <div class="small muted" translate="no">{{ base }}{{ url_for('qr_scan', code=q.code) }}</div>
+      <div class="btn-row">
+        <a class="btn btn-light sm" href="{{ url_for('qr_image', qid=q.id, fmt='svg', download=1) }}"><svg class="i"><use href="#i-download"/></svg> SVG</a>
+        <a class="btn btn-light sm" href="{{ url_for('qr_image', qid=q.id, fmt='png', download=1) }}"><svg class="i"><use href="#i-download"/></svg> PNG</a>
+        <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="qr_id" value="{{ q.id }}"><button class="btn btn-light sm">{{ 'Switch off' if q.active else 'Switch on' }}</button></form>
+        <form method="post" class="inline" data-confirm="Delete this code? Printed copies stop working."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="qr_id" value="{{ q.id }}"><button class="icon-btn sm" title="Delete" aria-label="Delete"><svg class="i"><use href="#i-trash"/></svg></button></form>
+      </div>
+      <details class="small"><summary>Change where it leads</summary>
+        <form method="post" class="form compact pick-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="change"><input type="hidden" name="qr_id" value="{{ q.id }}"><input type="hidden" name="active" value="{{ q.active }}">
+          <label>Name<input name="label" value="{{ q.label }}" maxlength="60"></label>
+          <label>Leads to<select name="kind" data-picks="1">{% for k, n in QR_KINDS.items() %}<option value="{{ k }}" {{ 'selected' if q.kind == k }}>{{ n }}</option>{% endfor %}</select></label>
+          {{ targets('c', q) }}
+          <button class="btn btn-light sm">Save</button></form></details>
+    </div>
+  </article>
+  {% else %}<div class="empty small pad">No QR codes yet. Make one for the board on the office wall, or for a share link in a printed report.</div>{% endfor %}
+  </div>
+</section>
+<section class="card">
+  <h2><svg class="i"><use href="#i-plus"/></svg> New QR code</h2>
+  <form method="post" class="form pick-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="create">
+    <label>Name<input name="label" required maxlength="60" placeholder="Board on the office wall"></label>
+    <label>Leads to<select name="kind" data-picks="1">{% for k, n in QR_KINDS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    {{ targets('n') }}
+    <p class="small muted">Board and task codes open TaskFlow for members (others are asked to sign in). A code for a share link works for everybody.</p>
+    <div class="form-actions"><button class="btn btn-primary">Make the code</button></div>
+  </form>
+</section>
+</div>
+{% endblock %}

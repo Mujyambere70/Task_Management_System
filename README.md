@@ -1,21 +1,32 @@
-# TaskFlow 4 — Team Task Manager with Own Board Columns, Automations, REST API, Webhooks, Calendar Sync and Single Sign-On
+# TaskFlow 1.4 — Team Task Manager with Own Board Columns, Smart Automations, Share Links, QR Codes, Calendar Sync, SCIM and Single Sign-On
 
 A full-stack web application for teams to plan, assign and track work: **several workspaces**, a **live Kanban board
-with your own columns and WIP limits**, **custom fields**, **automation rules**, **task templates**, **saved views**,
-**sprints**, a **Gantt chart**, a **REST API with personal keys**, **signed webhooks**, **calendar import and sync**,
-**sign in with Google or Microsoft**, **dark mode**, a **command palette**, **Web Push**, a **resume builder** with
-server-made PDF, **7 languages** — and a **back office where the site administrator manages everything**.
+with your own columns and WIP limits** that **keeps working without internet**, **custom fields**, **automation rules
+with several conditions and actions (also on a schedule)**, **task templates**, **saved views**, **sprints**, a
+**Gantt chart**, a **REST API with personal keys, an OpenAPI file and ready clients**, **signed webhooks**, **share
+links with notes and tags**, **embeddable boards**, **dynamic QR codes**, **due dates written into Google Calendar and
+Outlook**, **SCIM 2.0** for company directories, **sign in with Google, Microsoft, Apple, Facebook, Yandex or GitHub**,
+**Slack and Telegram messages with retries**, a **weekly administrator report**, **dark mode**, a **command palette**,
+**Web Push**, a **resume builder** with server-made PDF, **7 languages** — and a **back office where the site
+administrator manages everything**.
 
-Built with **Python, Flask, PostgreSQL / SQLite, Jinja2, WebSocket (flask-sock), PostgreSQL LISTEN/NOTIFY, OpenID Connect,
-AWS Signature V4 (S3), Web Push (cryptography), reportlab, Babel, Pillow, HTML, CSS and JavaScript**.
+Built with **Python, Flask, PostgreSQL / SQLite, Jinja2, WebSocket (flask-sock), PostgreSQL LISTEN/NOTIFY, OpenID Connect
+and OAuth 2, SCIM 2.0, OpenAPI 3, AWS Signature V4 (S3), Web Push and Fernet (cryptography), segno (QR), reportlab, Babel,
+Pillow, Service Worker, HTML, CSS and JavaScript**.
 
 **Live demo:** https://michel-taskflow.fly.dev/ ·
 **My public resume made with TaskFlow:** `/r/jean-michel-mujyambere` (PDF: `/r/jean-michel-mujyambere/resume.pdf`)
 
 > This started as a console program (HyperionDev Software Engineering Bootcamp capstone), was rebuilt as a web app
-> (version 1) and extended in versions 2, 3 and 4. The improved console version is still in `console_version/`.
+> and extended step by step. The improved console version is still in `console_version/`.
 > **Demo data:** built around my real portfolio — Yo Delivery, PyBank, TaskFlow, CalcWise, my Master's studies at
 > Siberian Federal University and my certifications. The teammates and companies are fictional.
+
+### Version numbers
+From this release the versions have clearer names: the first web version is now **1.1**, version 2 is **1.2**,
+version 3 is **1.3** and the present release is **1.4** (the old "version 4" plus its launch part below). Small
+improvements will continue as 1.5, 1.6 …; a future big redesign will start a new series 2.1, 2.2 … All documents use
+the new numbers.
 
 ## Quick start
 
@@ -26,7 +37,7 @@ pip install -r requirements.txt
 python app.py
 ```
 Open **http://127.0.0.1:5000**. On the first run the file `taskflow.db` is created with demo data.
-A version 2 or 3 database is upgraded automatically (new tables and columns are added, nothing is lost).
+A database of version 1.2, 1.3 or 1.4 is upgraded automatically (new tables and columns are added, nothing is lost).
 
 | Account | Email | Password |
 |---|---|---|
@@ -35,17 +46,53 @@ A version 2 or 3 database is upgraded automatically (new tables and columns are 
 
 Demo addresses (`.demo`, `.example`) are never emailed.
 
-## What is new in version 4
+## What is new in version 1.4 — the launch part
 
-### The "Limitations" and "Future scope" of the version 3 report — done
+### Every limitation and future idea of the 1.4 (first part) report — done
 
-| Version 3 report | Version 4 |
+| 1.4 report (first part) | Now |
+|---|---|
+| Future: write into Google Calendar and Outlook through their APIs | **Calendar push**: after the person agrees on the Google or Microsoft page (OAuth consent, offline access), every open task assigned to them with a due date becomes an **all-day event**; a changed task changes its event, a finished or deleted task removes it. Runs every hour and with **Send now**. Tokens are kept **encrypted (Fernet)** and refreshed automatically |
+| Limit: rules have one condition and one action / Future: several conditions and actions, scheduled rules | **Up to 5 conditions** (priority, state, assignee, nobody assigned, label, title contains, due within N days, overdue — all must be true) and **up to 5 actions** in order. New trigger **On a schedule** (every day or one weekday) over the open tasks, once a day, with **Run now** |
+| Limit: old files stay in the database / Future: a tool to move them | **Move old files to S3**: a button on Site admin → System and `python tools/move_files.py`; 50 files at a time, a file that cannot be uploaded stays where it is |
+| Future: SCIM provisioning | **SCIM 2.0** at `/scim/v2` (Users: list with filter, get, create, replace, patch, delete; ServiceProviderConfig, ResourceTypes, Schemas) with **workspace directory keys**; Okta / Entra ID add, rename, switch off and remove members; the last workspace admin is never removed |
+| Future: public OpenAPI description and client libraries | **`/api/openapi.json`** (OpenAPI 3.0.3, checked by a test against every real API route) and two small clients: **`taskflow_client.py`** and **`taskflow-client.js`** (retries after "429 Too many requests") |
+| Limit: the estimate needs finished tasks / Future: an estimate that learns each person | **Speed of each person** = median of (logged time / estimate), used from 3 tasks. The time of every similar task is first brought back to "estimate minutes" of its own person and then turned into the time of the new assignee. Demo data: average error **33 % → 25 %**, within 25 %: **45 % → 73 %** |
+| Limit: live updates need a direct PostgreSQL connection | After 3 failed LISTEN connections the app falls back to a **light poll** (one `SELECT MAX(id)` per second through the normal pool); `LIVE_MODE=poll` starts it at once |
+| Limit: calendars are read every 6 hours | The interval is a **site setting** (1–24 hours) and each person has **Read now** |
+| Limit: real emails need a key | Still needed, but nothing is lost: email, webhooks, **Slack and Telegram** all go through the outbox with retries |
+| Future: native iPhone notifications without the Home Screen step | Not possible for a website: Apple allows Web Push only for apps added to the Home Screen. The **Install the app** page explains the steps; this is written honestly in the report |
+
+### More things a team needs every day — now in 1.4
+- **Slack and Telegram with automatic retries** (1, 5, 30, 120 minutes, 5 tries); the bot key never appears in the log.
+- **Weekly administrator report** every Monday (people, workspaces, tasks created / done / overdue, hours, failed
+  messages, wrong passwords, share views, QR scans, busiest workspaces) by email and, with `ADMIN_TELEGRAM_CHAT`,
+  Telegram; preview and **Send now** on Site admin → Weekly report; switch in the site settings.
+- **Sign in with Apple, Facebook, Yandex and GitHub** next to Google and Microsoft (`sso.py`, the same module as in my
+  Yo Delivery and CalcWise projects): ID tokens checked (RS256 / ES256), PKCE, only verified emails. Apple's answer is
+  a POST from its own site, so its state also travels in a signed `SameSite=None` cookie.
+- **Share links with notes and tags**: a read-only link to one task or a board for people without an account; note,
+  tags (filter by tag), end date, view counter, stop at any time. Visitors never see comments, files, time or emails.
+- **Embeddable boards**: a share link can allow `<iframe>` on other sites (only that page gets `frame-ancestors *`).
+- **Dynamic QR codes** for a board, a task, a share link, the invite link or any https address: the printed code never
+  changes, the destination can; **scan counter**, switch off, download **SVG / PNG**.
+- **The board works offline**: the service worker keeps the last board; moves made without internet wait in the
+  browser and are sent when the connection is back. A task changed by somebody else in the meantime is **not
+  overwritten** — the person is told.
+- **Long browser caching**: every CSS / JS address carries a fingerprint (`?v=…`) and is cached for a year
+  (`immutable`); gzip was already on.
+
+## Version 1.4 — first part
+
+### The "Limitations" and "Future scope" of the 1.3 report — done
+
+| 1.3 report | 1.4 (first part) |
 |---|---|
 | Limit: real emails need a Brevo / SMTP key | Still needed to send — but nothing is lost any more: a failed email or webhook is **tried again after 1, 5, 30 and 120 minutes** (5 tries), the admin can press **Send again**, and messages left "waiting" after a restart are picked up |
 | Limit: WebSocket lives in one process; a big site needs Redis | **PostgreSQL LISTEN / NOTIFY** is the message broker (`livebus.py`): a change sends `pg_notify` in the same transaction and every worker and machine wakes its open boards at once. The Dockerfile now runs **2 Gunicorn workers**. A database "claim" makes sure only one worker runs the background jobs |
 | Limit: the calendar feed is read-only | **Calendar import** of an `.ics` file and **calendar subscriptions** (Google / Outlook secret iCal address, read every 6 hours). Events from the TaskFlow feed (UID `task-<id>@taskflow`) move the due date of their task; other events become tasks and are updated, not copied, on the next import |
 | Limit: push on iPhone needs "Add to Home Screen" | Apple's rule cannot be changed, so there is an **Install the app** page with steps for iPhone/iPad, Android and computers, linked from the profile |
-| Limit: the estimate uses only the title | **Estimate v2**: title 60 %, project 15 %, assignee 15 %, labels 10 %, priority 5 %. A **leave-one-out report** compares it with version 3 on your own data (demo: average error 32 % → 23 %, within 25 %: 57 % → 67 %) |
+| Limit: the estimate uses only the title | **Estimate v2**: title 60 %, project 15 %, assignee 15 %, labels 10 %, priority 5 %. A **leave-one-out report** compares it with 1.3 on your own data (demo at that time: average error 32 % → 23 %, within 25 %: 57 % → 67 %) |
 | Limit: files are stored in the database | **S3-compatible storage** (Amazon S3, Cloudflare R2, Backblaze B2, MinIO, Tigris) when `S3_BUCKET` is set; requests signed with **AWS Signature V4** written in Python (checked with the official AWS test values). Without a bucket the files stay in the database |
 | Limit: Kinyarwanda needs a native speaker | People **suggest better words** for their language; the site administrator approves or rejects them (Site admin → Suggested words) |
 | Future: two-way calendar sync | See calendar import and subscriptions above |
@@ -55,7 +102,7 @@ Demo addresses (`.demo`, `.example`) are never emailed.
 | Future: SSO with Google / Microsoft | **OpenID Connect** with authorization code + **PKCE**, state and nonce; the ID token signature (RS256, provider keys), issuer, audience and expiry are checked; only verified emails; existing accounts are linked by email |
 | Future: better estimate model | Estimate v2 above |
 
-### More that was missing — now in version 4
+### More that was missing — added in the first part of 1.4
 - **Automation rules** — "when a task is created / moved to a state / commented → assign it, set the priority, add a
   label, move it, set a due date or tell somebody", optionally only in one project; pause, run counter; a change made by
   a rule never starts other rules (no endless loops).
@@ -72,11 +119,11 @@ Demo addresses (`.demo`, `.example`) are never emailed.
 - **Dark mode** (light / dark / like the device), **command palette** (Ctrl + K) and **keyboard shortcuts**.
 - **Offline page** from the service worker; **/healthz** for the Fly.io health check; **Site admin → System** page.
 
-## Version 3 (still inside version 4)
+## Version 1.3 (still inside 1.4)
 
-### The "Future scope" and "Limitations" of the version 2 report
+### The "Future scope" and "Limitations" of the 1.2 report
 
-| Version 2 report | Version 3 |
+| 1.2 report | 1.3 |
 |---|---|
 | Future: calendar sync (Google / Outlook) | Private **iCalendar link** per person (`/ical/<token>.ics`): tasks with alarms and sprints; renew the link any time |
 | Future: recurring tasks, dependencies, Gantt chart | **Repeat** daily / weekly / every 2 weeks / monthly (31 Jan → 28/29 Feb). **"Waits for"** links, circles refused, a task cannot be finished while it waits. **Gantt chart** (14–120 days, per project) with arrows and today's line |
@@ -112,17 +159,17 @@ Demo addresses (`.demo`, `.example`) are never emailed.
 | **Audit log** | Who did what on the whole site, with search |
 | **Overview / Database / Maintenance** | Tables, services, read-only data viewer with CSV, backup, **restore a backup** (type RESTORE), send reminders, clear log, reset demo |
 
-## Version 2 (still inside version 4)
+## Version 1.2 (still inside 1.4)
 
 | Future scope item | How it works now |
 |---|---|
 | **Email reminders one day before a deadline** | Every assignee gets a reminder on the site (bell) and by email. Each person can choose 1, 2 or 3 days before, or no reminders. Sent once per due date (a changed due date reminds again). Runs every 10 minutes inside the app, or from an outside scheduler: `GET /cron/run?key=CRON_KEY`. Email through Brevo or SMTP |
 | **File attachments on tasks** | Up to 10 files per task, 5 MB each (PDF, pictures, Office, text, CSV, ZIP …). Stored **in the database**, so they survive restarts of free cloud servers. The file type is checked by its first bytes; pictures show as thumbnails; files are served with a strict Content-Security-Policy |
-| **Several workspaces for different teams** | Each workspace has its own projects, tasks, members, roles (admin/member), reports and settings. Switch in the sidebar, create new ones, invite people with a **link** (`/join/<code>`) or by email, make a new link, leave, delete. A version 1 database is moved into one workspace automatically |
+| **Several workspaces for different teams** | Each workspace has its own projects, tasks, members, roles (admin/member), reports and settings. Switch in the sidebar, create new ones, invite people with a **link** (`/join/<code>`) or by email, make a new link, leave, delete. A 1.1 database is moved into one workspace automatically |
 | **Real-time updates of the board (WebSockets)** | When a teammate moves, creates, comments or attaches a file, open boards refresh at once and other pages show a small message. Works across several servers (events table). If WebSocket is blocked, the page asks the server every few seconds instead |
 | **Time tracking and simple burndown charts** | Start/stop timer (one per person; a forgotten timer counts at most 12 h), time typed by hand (`1.5`, `90m`, `1h 30m`, `1:30`), estimates on tasks, time report per person and project, time CSV, workload per member, **burndown chart** by number of tasks or by estimated hours with the ideal line and the scope line |
 
-### Other features of version 2
+### Other features of 1.2
 - **Resume builder**: every user can make up to 10 resumes — photo (cut to a square), contacts, links, summary and
   11 kinds of sections (experience, education, projects, skills, certificates, languages with level dots, achievements,
   interests, references, free sections, free text). Reorder and hide sections. 3 designs (Modern, Classic, Compact),
@@ -142,18 +189,29 @@ Demo addresses (`.demo`, `.example`) are never emailed.
 - Deployment files for **Fly.io** (`Dockerfile`, `fly.toml` with `min_machines_running = 0`) and **Gunicorn** instead of the Flask development server.
 
 ## Screenshots
-`screenshots/v4/`: board with own columns and WIP limits (light, dark, Arabic), board columns, custom fields,
+`screenshots/launch/` (1.4 launch part): sign in with six providers, rule form with conditions and actions, scheduled
+rules, share links (also in Russian), shared board and task, a board embedded in another site, QR codes, calendar push,
+SCIM directory, speed of each person, OpenAPI and clients, weekly report, system page, Telegram retries, the board
+offline and back online, phone pages.
+
+| | | |
+|---|---|---|
+| ![Rule form](screenshots/launch/rule_form_conditions_actions.jpg) | ![Share links](screenshots/launch/share_links.jpg) | ![QR codes](screenshots/launch/qr_codes.jpg) |
+| ![Board offline](screenshots/launch/board_offline.jpg) | ![Embedded board](screenshots/launch/embedded_board.jpg) | ![Calendar push](screenshots/launch/calendar_push.jpg) |
+| ![Speed of each person](screenshots/launch/estimate_speed_of_each_person.jpg) | ![Weekly report](screenshots/launch/weekly_admin_report.jpg) | ![Sign in](screenshots/launch/sign_in_six_providers.jpg) |
+
+`screenshots/v4/` (1.4 first part): board with own columns and WIP limits (light, dark, Arabic), board columns, custom fields,
 automations, webhooks, templates, new task from a template, API keys, calendar import, estimate accuracy, command
 palette, sign in with Google / Microsoft, suggested words, system page, automations in Russian, phone pages, offline page.
-`screenshots/`: version 3 — sprint, Gantt chart, task, labels, board, dashboard, back office, resume PDF, Arabic.
+`screenshots/`: 1.3 — sprint, Gantt chart, task, labels, board, dashboard, back office, resume PDF, Arabic.
 
 ## Roles
 
 | Role | What it can do |
 |---|---|
-| **Member** of a workspace | Create tasks for anyone in the workspace; edit/move tasks they created or that are assigned to them; labels, start date, repeat, "waits for"; comment, attach files, log time; restore own tasks from the trash; own profile, calendar link, push, resumes; templates, saved views, API keys, calendar import, weekly email, theme, translation suggestions |
-| **Workspace admin** | Everything in that workspace: all tasks, bulk changes, sprints, labels, members and roles, invite link, Slack/Telegram, export, CSV import, delete for good, delete the workspace; **board columns, custom fields, automations, webhooks** |
-| **Site administrator** | The back office above: settings, every account, workspace and resume, translations, outbox, audit log, backup and restore; can open any workspace as its admin |
+| **Member** of a workspace | Create tasks for anyone in the workspace; edit/move tasks they created or that are assigned to them; labels, start date, repeat, "waits for"; comment, attach files, log time; restore own tasks from the trash; own profile, calendar link, push, resumes; templates, saved views, API keys, calendar import and push, weekly email, theme, translation suggestions; **share links and QR codes** |
+| **Workspace admin** | Everything in that workspace: all tasks, bulk changes, sprints, labels, members and roles, invite link, Slack/Telegram, export, CSV import, delete for good, delete the workspace; **board columns, custom fields, automations (also scheduled), webhooks, SCIM directory keys** |
+| **Site administrator** | The back office above: settings, every account, workspace and resume, translations, outbox, audit log, backup and restore, **weekly report, file move tool**; can open any workspace as its admin |
 
 The server checks every rule (hidden buttons cannot be bypassed). There is always at least one site administrator.
 
@@ -163,10 +221,14 @@ The server checks every rule (hidden buttons cannot be bypassed). There is alway
 - CSRF token on every form and on the JSON APIs; parameterised SQL; auto-escaped templates
 - Uploaded files: allow-list of types, first bytes checked, size limits set by the admin, strict Content-Security-Policy
 - Push keys are made by the app and never shown; the calendar link is a long random secret that can be renewed
-- **Version 4:** sign-in limits; Content-Security-Policy, X-Frame-Options, Permissions-Policy and HSTS headers; private
+- **1.4:** sign-in limits; Content-Security-Policy, X-Frame-Options, Permissions-Policy and HSTS headers; private
   pages are not cached; API keys and webhook secrets are long random values (keys kept only as SHA-256 hashes); webhooks
   and calendar addresses must be public https hosts (no localhost or private network: protection against SSRF);
   Google / Microsoft sign-in checks the token signature, issuer, audience, expiry, nonce and uses PKCE
+- **1.4 launch part:** six sign-in providers with the same checks (ES256 for Apple); calendar tokens encrypted with
+  Fernet; SCIM keys kept only as SHA-256 hashes; share links are long random tokens, read only, `noindex`, can end and
+  be stopped; only an embed page may be framed; QR codes lead only to TaskFlow pages or https addresses; offline moves
+  never overwrite newer changes; the Telegram bot key is removed from error texts
 - Secrets only in environment variables / Fly secrets — **never in the code or GitHub, never paste them into a chat**
 
 ## Deploy on Fly.io + Neon (PostgreSQL)
@@ -181,10 +243,16 @@ The server checks every rule (hidden buttons cannot be bypassed). There is alway
 3. Optional secrets: `BREVO_API_KEY` + `ALERT_EMAIL_FROM` (or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`)
    for real emails; `TELEGRAM_BOT_TOKEN` for Telegram messages; `CRON_KEY` to call `/cron/run?key=…` from cron-job.org.
    Web Push needs no secret (the keys are made by the app and kept in the database). Push needs HTTPS (Fly gives it).
-   **Version 4 (optional):** `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (+ `S3_ENDPOINT`, `S3_REGION`) for files in
+   **1.4 (optional):** `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (+ `S3_ENDPOINT`, `S3_REGION`) for files in
    object storage; `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` and/or `MICROSOFT_CLIENT_ID` + `MICROSOFT_CLIENT_SECRET`
    (+ `MICROSOFT_TENANT`) for single sign-on — the redirect address is `https://<your app>/auth/sso/google/callback`
    (or `/microsoft/callback`). Live updates between the 2 workers use the direct Neon host automatically.
+   **1.4 launch part (optional):** `APPLE_CLIENT_ID` + `APPLE_TEAM_ID` + `APPLE_KEY_ID` + `APPLE_PRIVATE_KEY`,
+   `FACEBOOK_*`, `YANDEX_*`, `GITHUB_*` (`CLIENT_ID` + `CLIENT_SECRET`) for more sign-in buttons (redirect
+   `https://<your app>/auth/sso/<provider>/callback`); the Google and Microsoft keys also enable the calendar push
+   (redirect `https://<your app>/calendar/connect/<google|microsoft>/callback`, scopes `calendar.events` /
+   `Calendars.ReadWrite`); `ADMIN_TELEGRAM_CHAT` for a copy of the weekly report; `LIVE_MODE=poll` for pooled-only
+   databases.
 4. The machine sleeps when nobody visits (`min_machines_running = 0`) and wakes up on the next visit.
    The demo data is created only when the database is empty, so a restart never resets your data.
 
@@ -195,37 +263,47 @@ The server checks every rule (hidden buttons cannot be bypassed). There is alway
 python -m unittest discover -s tests -v                       # SQLite
 TEST_DATABASE_URL=postgresql://user@host/test_db python -m unittest discover -s tests   # PostgreSQL (empties that database!)
 ```
-**249 tests**, all passing on SQLite and on PostgreSQL (version 1: 44, version 2: 65, version 3: 59, version 4: 81).
-Version 4 tests: own columns and WIP limits, custom fields and their checks, automations (project rule, paused rule,
-no loops), templates, saved views, the REST API (read and write keys, rights, revoked keys, rate limit), webhooks
-(HMAC signature, retries with back-off, giving up after 5 tries, private addresses refused), email retries, weekly
-digest, calendar import and subscriptions, estimate v2 and its report, S3 storage and the AWS Signature V4 test values,
-translation suggestions, sign-in limits, Google sign-in with a fake provider and real RSA keys (bad audience, issuer,
-expiry, nonce, signature), security headers, gzip, dark mode, offline page, LISTEN / NOTIFY, one-worker job claim and
-upgrade of a real version 3 database (`tests/fixtures/taskflow_v3.sql`). Version 3 tests:
-sprints, burndown and velocity, dependencies and circles, repeating tasks, Gantt, labels, search, estimate, trash,
-CSV import/export, my data, iCalendar, Slack and Telegram (fake HTTP), Web Push with a real key pair, outbox,
-site settings and their checks, languages on/off, maintenance mode, file limits, accounts, sessions, photos,
-workspaces, resumes and PDF in every design, own translations, audit log, backup and restore, upgrade of a real
-version 2 database (`tests/fixtures/taskflow_v2.sql`).
+**314 tests**, all passing on SQLite and on PostgreSQL (1.1: 44, 1.2: 65, 1.3: 59, 1.4 first part: 81,
+1.4 launch part: 65 in `tests/test_launch.py`).
+Launch part tests: rules with two conditions and three actions, old one-action rules, wrong conditions, no loops,
+scheduled rules (once a day, only on their weekday, Run now); Slack / Telegram retries (second try, giving up after 5,
+no bot key, the key never in the log); the weekly report (numbers, demo addresses skipped, Monday once, switch off,
+Telegram copy); sign-in with GitHub (verified and unverified email), Yandex, Apple (ES256 client secret, form POST
+without the session cookie); share links (safe fields only, tags, views, expiry, stop, other workspace refused, embed
+headers); QR codes (scan counter, changed destination, visitor, switched off, only https, SVG / PNG); offline moves
+(saved, conflict, wrong task, CSRF); calendar push to Google and Outlook with a fake API (consent, all-day events,
+encrypted tokens, change, removal, token refresh, wrong state, disconnect); SCIM (key, create, filter, switch off and
+on, delete, last admin, other workspaces); the OpenAPI file against every real route and the Python client against the
+app; the personal estimate; the file move tool; the calendar interval; the live-update poller and its fallback;
+fingerprinted static files with immutable caching; the background jobs.
+Earlier tests: own columns and WIP limits, custom fields, automations, templates, saved views, the REST API, webhooks,
+email retries, weekly digest, calendar import, estimate v2, S3 and AWS Signature V4, translation suggestions, sign-in
+limits, Google sign-in with real RSA keys, security headers, gzip, LISTEN / NOTIFY, sprints, burndown, dependencies,
+repeating tasks, Gantt, labels, search, trash, CSV, iCalendar, Web Push, outbox, back office, resumes and PDF, backup
+and restore, and upgrades of real 1.2 and 1.3 databases (`tests/fixtures/`).
 
 ## Translations
 The pages are written in English; `i18n.py` translates every page after it is made, using `translations/<lang>.json`
 and then the site administrator's own texts (table `ui_overrides`).
 `tools/collect_strings.py` finds all texts (`--missing --lang=ru` shows untranslated ones);
-`tools/build_catalogs.py` builds the catalogs from `tools/tr/*.tsv` (about 1,580 texts per language).
-Version 4: users suggest better words at **Suggest a translation**; the site administrator approves them.
+`tools/build_catalogs.py` builds the catalogs from `tools/tr/*.tsv` (about 1,770 texts per language).
+Users suggest better words at **Suggest a translation**; the site administrator approves them.
 
 ## Project structure
 ```
 taskflow/
 ├── app.py               Flask routes: pages, APIs, WebSocket, permissions, CSRF, language, maintenance mode, security headers, gzip
-├── v4_store.py          (v4) columns, custom fields, automations, views, templates, API keys, webhooks, retries, digest,
+├── launch_store.py      (1.4 launch) rules with conditions / schedules, Slack & Telegram retries, weekly report, share
+│                        links, QR codes, offline moves, calendar push, SCIM, personal estimate, file move, calendar interval
+├── launch_views.py      (1.4 launch) their pages, /s/ /embed/ /q/, /scim/v2, /api/openapi.json, clients, asset fingerprints
+├── sso.py               (1.4 launch) sign-in with Google, Microsoft, Apple, Facebook, Yandex, GitHub (oidc.py keeps old names)
+├── clients/             taskflow_client.py and taskflow-client.js for the REST API
+├── v4_store.py          (1.4) columns, custom fields, automations, views, templates, API keys, webhooks, retries, digest,
 │                        calendar import, estimate v2, S3 files, translation suggestions, sign-in limits, SSO accounts
-├── v4_views.py          (v4) their pages, the REST API /api/v1, Google / Microsoft sign-in, /healthz, /install, /offline
-├── oidc.py              (v4) OpenID Connect: PKCE, ID token check with RS256 keys
-├── s3.py                (v4) S3-compatible storage with AWS Signature Version 4
-├── livebus.py           (v4) PostgreSQL LISTEN / NOTIFY between workers and machines
+├── v4_views.py          (1.4) their pages, the REST API /api/v1, Google / Microsoft sign-in, /healthz, /install, /offline
+├── oidc.py              (1.4) the old Google / Microsoft names, now taken from sso.py
+├── s3.py                (1.4) S3-compatible storage with AWS Signature Version 4
+├── livebus.py           (1.4) PostgreSQL LISTEN / NOTIFY between workers and machines, poll fallback
 ├── planning.py          Labels, sprints, burndown, velocity, dependencies, repeating tasks, Gantt, estimate, search, trash, import/export
 ├── planning_views.py    Their pages + calendar feed, push, manifest, service worker, server PDF of resumes
 ├── admin_store.py       Site settings, accounts, workspaces, resumes, interface texts, audit log, backup restore
@@ -233,35 +311,38 @@ taskflow/
 ├── integrations.py      Outbox, Slack, Telegram, Web Push, iCalendar;  push.py  Web Push encryption (RFC 8291/8292)
 ├── resume_pdf.py        Resume PDF with reportlab (5 designs, Arabic and Chinese)
 ├── store.py             Database schema + rules: users, workspaces, projects, tasks, comments, activity, stats
-├── files.py, timetrack.py, notices.py, resumes.py, resume_views.py   (version 2 features)
+├── files.py, timetrack.py, notices.py, resumes.py, resume_views.py   (1.2 features)
 ├── db.py                One database layer for SQLite and PostgreSQL
 ├── i18n.py, world.py    Translations and dates in 7 languages; translations/*.json
-├── demo_data.py         Demo data: 2 workspaces, 7 projects, 53 tasks, 2 sprints, 8 labels, 5 board columns, 4 custom
-│                        fields, 3 rules, 3 templates, 2 saved views, links, resumes
-├── templates/  static/  Jinja2 pages; CSS (light and dark), JS (app.js, v4.js, sw.js, resume-editor.js), PDF fonts (DejaVu)
-├── tests/               249 automated tests (SQLite or PostgreSQL)
-├── tools/               string collector and catalog builder
+├── demo_data.py         Demo data: 2 workspaces, 7 projects, 59 tasks, 2 sprints, 8 labels, 5 board columns, 4 custom
+│                        fields, 5 rules, 3 templates, 2 saved views, 2 share links, 2 QR codes, resumes
+├── templates/  static/  Jinja2 pages; CSS (light and dark), JS (app.js, v4.js, launch.js, sw.js, resume-editor.js), PDF fonts (DejaVu)
+├── tests/               314 automated tests (SQLite or PostgreSQL)
+├── tools/               string collector, catalog builder, move_files.py
 ├── Dockerfile, fly.toml deployment on Fly.io
 └── console_version/     improved original command-line program
 ```
 
-## Database (33 tables)
+## Database (39 tables)
 `users` · `workspaces` · `memberships` · `projects` · `tasks` · `subtasks` · `comments` · `attachments` · `time_entries` ·
 `notifications` · `events` · `activity` · `password_resets` · `resumes` · `settings` ·
-version 3: `labels` · `task_labels` · `sprints` · `task_deps` · `outbox` · `push_subs` · `ui_overrides` ·
-**version 4:** `board_columns` · `custom_fields` · `field_values` · `automations` · `saved_views` · `task_templates` ·
+1.3: `labels` · `task_labels` · `sprints` · `task_deps` · `outbox` · `push_subs` · `ui_overrides` ·
+**1.4:** `board_columns` · `custom_fields` · `field_values` · `automations` · `saved_views` · `task_templates` ·
 `api_tokens` · `webhooks` · `translation_suggestions` · `login_attempts` · `calendar_subs`
 (new columns: `tasks.column_id`, `tasks.ext_uid`, `outbox.attempts`, `outbox.next_try`, `attachments.storage`,
-`attachments.storage_key`, `users.theme`, `users.digest`, `users.digest_at`, `users.sso_provider`, `users.sso_subject`)
+`attachments.storage_key`, `users.theme`, `users.digest`, `users.digest_at`, `users.sso_provider`, `users.sso_subject`) ·
+**1.4 launch part:** `share_links` · `qr_codes` · `calendar_links` · `calendar_events` · `scim_keys` · `scim_links`
+(new columns: `automations.conditions`, `automations.actions`, `automations.last_run`)
 
 ## Limitations
-- Real emails still need an email service key (Brevo or SMTP); without it they wait in the outbox.
-- Live updates between workers need PostgreSQL with a direct (not pooled) connection; with SQLite the app runs as one process.
-- Calendar subscriptions are read every 6 hours; changes go back to Google or Outlook only through the calendar feed and
-  `.ics` files, not by writing into those calendars with their APIs.
-- Google / Microsoft sign-in needs the app to be registered with them (client id and secret).
-- Object storage needs a bucket; files saved before it was switched on stay in the database.
-- The suggested estimate needs finished tasks with logged time; with few tasks it often cannot guess.
+- Real emails still need an email service key (Brevo or SMTP), and Telegram a bot key; without them messages wait in
+  the outbox.
+- Sign-in with a provider and the calendar push need the app to be registered with that provider (client id and secret).
+- iPhone shows Web Push only for a site added to the Home Screen (Apple's rule for websites).
+- The offline board keeps status moves only; new tasks, comments and files need the internet.
+- The calendar push writes all-day events into the main calendar; it does not read changes back from it (the
+  calendar import and subscriptions do that).
+- SCIM manages users (not groups) of one workspace per key.
 
 ## Author
 **Jean Michel Mujyambere** — Software Engineer · [github.com/Mujyambere70](https://github.com/Mujyambere70) ·

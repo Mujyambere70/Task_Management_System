@@ -1,5 +1,5 @@
 """
-v4_views.py - pages and addresses added in TaskFlow version 4.
+v4_views.py - pages and addresses added in TaskFlow 1.4.
 
 Workspace admins
     /workspace/tools/board          own board columns, WIP limits
@@ -11,7 +11,7 @@ Every member
     /views/save, /views/<id>/delete saved filters of the task list and the board (sidebar)
     /developer                      personal API keys and the API guide
     /calendar/import                import an .ics file, follow a calendar address
-    /reports/estimates              how good the suggested estimates are (version 3 vs version 4)
+    /reports/estimates              how good the suggested estimates are (version 1.3 vs version 1.4)
     /translate/suggest              suggest better words for your language
     /settings/theme, /settings/digest   dark mode, weekly email
     /install, /offline              install the app (also on iPhone), the page shown without internet
@@ -33,7 +33,7 @@ from collections import defaultdict, deque
 from flask import abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 import i18n
-import oidc
+import sso
 import world
 from core import TaskError, fmt_minutes
 from v4_store import ACTIONS, BASE_STATES, FIELD_KINDS, TRIGGERS, WEBHOOK_EVENTS
@@ -50,7 +50,7 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
     def v4_globals():
         u = g.get("user")
         return dict(saved_views=store.saved_views(u["id"], g.ws) if u and g.ws else [],
-                    theme=(u or {}).get("theme") or "auto", SSO=oidc.enabled(env))
+                    theme=(u or {}).get("theme") or "auto", SSO=sso.enabled(env))
 
     # ------------------------------------------------------------ workspace tools (admins)
     @app.route("/workspace/tools/<section>", methods=["GET", "POST"])
@@ -86,6 +86,10 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
                         store.toggle_automation(me, g.ws, num("rule_id"))
                     elif a == "delete":
                         store.delete_automation(me, g.ws, num("rule_id"))
+                    elif a == "run":                                     # a scheduled rule, at once
+                        n = store.run_rule_now(me, g.ws, num("rule_id"))
+                        flash(tr("The rule changed {0} tasks.").replace("{0}", str(n)), "success")
+                        return redirect(url_for("workspace_tools", section=section))
                     else:
                         store.save_automation(me, g.ws, f)
                 elif section == "webhooks":
@@ -219,7 +223,8 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
                 flash(tr(str(e)), "error")
             return redirect(url_for("calendar_import"))
         return render_template("calendar_import.html", subs=store.calendar_subs(g.user["id"], g.ws),
-                               projects=store.projects(g.ws),
+                               projects=store.projects(g.ws), cal_links=store.calendar_links(g.user["id"]),
+                               cal_apis=store.calendar_apis(), hours=store.site("calendar_hours"),
                                feed=url_for("ical_feed", token=store.ical_token(g.user["id"]), _external=True)
                                if "ical_feed" in app.view_functions else "")
 
@@ -227,7 +232,10 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
     @app.route("/reports/estimates")
     @login_required
     def estimate_report():
-        return render_template("estimates.html", acc=store.estimate_accuracy(g.ws))
+        names = {u["id"]: u["name"] for u in store.users(g.ws)}
+        speeds = sorted(({"name": names.get(uid, "?"), **sp} for uid, sp in store.person_speed(g.ws).items()),
+                        key=lambda x: x["name"].lower())
+        return render_template("estimates.html", acc=store.estimate_accuracy(g.ws), speeds=speeds)
 
     # ------------------------------------------------------------ translations by the users
     @app.route("/translate/suggest", methods=["GET", "POST"])
@@ -265,8 +273,11 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
     @site_admin_required
     def admin_system():
         return render_template("admin/system.html", section="system", health=store.health(),
-                               storage=store.storage_summary(), sso=oidc.enabled(env), db=store.describe_database(),
-                               live="PostgreSQL LISTEN / NOTIFY" if store.is_postgres else "one process (SQLite)",
+                               storage=store.storage_summary(), sso=sso.enabled(env), db=store.describe_database(),
+                               live=app.config.get("LIVE_MODE") or ("PostgreSQL LISTEN / NOTIFY" if store.is_postgres
+                                                                     else "one process (SQLite)"),
+                               files_db=store.files_in_database(),
+                               s3=store.objects is not None and store.objects.enabled,
                                email=store.notifier.email_provider() if store.notifier else None,
                                jobs=app.config["JOBS"])
 
@@ -312,30 +323,48 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
         except Exception:
             return jsonify(ok=False, database="not answering"), 503
 
-    # ------------------------------------------------------------ single sign-on
+    # ------------------------------------------------------------ single sign-on (sso.py: six providers)
     def sso_redirect_uri(name):
         return base_url().rstrip("/") + url_for("sso_callback", provider=name)
 
+    def sso_seal():
+        from itsdangerous import URLSafeTimedSerializer
+        return URLSafeTimedSerializer(app.secret_key, salt="sso-apple")
+
     @app.route("/auth/sso/<provider>")
     def sso_start(provider):
-        cfg = oidc.config(env, provider)
+        cfg = sso.config(env, provider)
         if not cfg:
             abort(404)
-        url, saved = oidc.start(cfg, sso_redirect_uri(provider))
+        url, saved = sso.start(cfg, sso_redirect_uri(provider))
         session["sso"] = saved
         session["sso_next"] = request.args.get("next", "")
-        return redirect(url)
+        resp = redirect(url)
+        if cfg.get("form_post"):
+            # Apple answers with a POST from its own site: the Lax session cookie is not sent with it, so the
+            # state is also kept in a signed cookie that is sent (SameSite=None; Secure; 10 minutes)
+            resp.set_cookie("tf_sso", sso_seal().dumps(saved), max_age=600, secure=True, httponly=True,
+                            samesite="None", path=url_for("sso_callback", provider=provider))
+        return resp
 
-    @app.route("/auth/sso/<provider>/callback")
+    @app.route("/auth/sso/<provider>/callback", methods=["GET", "POST"])
     def sso_callback(provider):
-        cfg = oidc.config(env, provider)
-        if not cfg:
+        cfg = sso.config(env, provider)
+        if not cfg or (request.method == "POST" and not cfg.get("form_post")):
             abort(404)
         saved = session.pop("sso", None)
+        if saved is None and request.cookies.get("tf_sso"):
+            try:
+                saved = sso_seal().loads(request.cookies["tf_sso"], max_age=600)
+            except Exception:
+                saved = None
+        args = request.form if request.method == "POST" else request.args
         try:
-            who = oidc.finish(cfg, saved, request.args, sso_redirect_uri(provider), http=store.http)
-            u = store.sso_user(provider, who["sub"], who["email"], who["name"])
-        except (oidc.SSOError, TaskError) as e:
+            who = sso.finish(cfg, saved, args, sso_redirect_uri(provider), http=store.http)
+            if not who["verified"]:
+                raise sso.SignInError("The email address of this account is not confirmed.")
+            u = store.sso_user(provider, who["subject"], who["email"], who["name"])
+        except (sso.SignInError, TaskError) as e:
             flash(tr(str(e)), "error")
             return redirect(url_for("login"))
         except Exception:
@@ -344,7 +373,8 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
         nxt = session.pop("sso_next", "")
         resp = app.finish_login(u, False)
         if nxt.startswith("/") and not nxt.startswith("//") and not u["totp_enabled"]:
-            return redirect(nxt)
+            resp = redirect(nxt)
+        resp.delete_cookie("tf_sso", path=url_for("sso_callback", provider=provider))
         return resp
 
     # ------------------------------------------------------------ REST API v1

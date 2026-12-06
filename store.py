@@ -13,11 +13,13 @@ The Store class is built from parts (mixins) in other files:
     timetrack.py  timers, logged time, estimates, burndown charts
     notices.py    notifications, email reminders, live events, password reset, two-factor login
     resumes.py    the resume builder
-    planning.py   (v3) labels, sprints, dependencies, recurring tasks, Gantt, suggested estimates, search, trash
-    admin_store.py (v3) site settings, every account / workspace / resume, interface words, restore, profiles
-    integrations.py (v3) outbox, Slack and Telegram, Web Push, iCal feed
-    v4_store.py   (v4) board columns, custom fields, automations, views, templates, API keys, webhooks, retries,
+    planning.py   (1.3) labels, sprints, dependencies, recurring tasks, Gantt, suggested estimates, search, trash
+    admin_store.py (1.3) site settings, every account / workspace / resume, interface words, restore, profiles
+    integrations.py (1.3) outbox, Slack and Telegram, Web Push, iCal feed
+    v4_store.py   (1.4) board columns, custom fields, automations, views, templates, API keys, webhooks, retries,
                   digest, calendar import, better estimate, S3 files, translation suggestions, sign-in limits, SSO
+    launch_store.py (1.4 launch part) rules with many conditions, scheduled rules, chat retries, admin report, share
+                  links, QR codes, offline changes, calendar push, SCIM, personal estimates, file move
 """
 
 import os
@@ -37,6 +39,7 @@ from planning import REPEATS, PlanningMixin
 from resumes import ResumesMixin
 from timetrack import TimeMixin
 from v4_store import V4_SCHEMA, V4Mixin
+from launch_store import LAUNCH_SCHEMA, LaunchMixin
 
 STATUSES = [("todo", "To Do"), ("in_progress", "In Progress"), ("review", "In Review"), ("done", "Done")]
 PRIORITIES = [("low", "Low"), ("medium", "Medium"), ("high", "High"), ("urgent", "Urgent")]
@@ -260,19 +263,19 @@ CREATE INDEX IF NOT EXISTS idx_events_ws ON events(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_attachments_task ON attachments(task_id);
 """
 
-# columns added in version 2 (also added to databases made by version 1)
+# columns added in version 1.2 (also added to databases made by version 1.1)
 MIGRATIONS = {
     "users": [("lang", "TEXT NOT NULL DEFAULT 'en'"), ("notify_email", "INTEGER NOT NULL DEFAULT 1"),
               ("remind_days", "INTEGER NOT NULL DEFAULT 1"), ("totp_secret", "TEXT NOT NULL DEFAULT ''"),
               ("totp_enabled", "INTEGER NOT NULL DEFAULT 0"), ("totp_last_step", "INTEGER NOT NULL DEFAULT 0"),
               ("last_ws", "INTEGER"),
-              # version 3
+              # version 1.3
               ("phone", "TEXT NOT NULL DEFAULT ''"), ("bio", "TEXT NOT NULL DEFAULT ''"),
               ("photo", "TEXT NOT NULL DEFAULT ''"), ("session_ver", "INTEGER NOT NULL DEFAULT 1"),
               ("ical_token", "TEXT NOT NULL DEFAULT ''"), ("notify_push", "INTEGER NOT NULL DEFAULT 1")],
     "projects": [("workspace_id", "INTEGER")],
     "tasks": [("workspace_id", "INTEGER"), ("estimate_minutes", "INTEGER"), ("reminded_for", "TEXT NOT NULL DEFAULT ''"),
-              # version 3
+              # version 1.3
               ("start_date", "TEXT"), ("sprint_id", "INTEGER"), ("repeat", "TEXT NOT NULL DEFAULT ''"),
               ("repeat_parent", "INTEGER"), ("deleted_at", "TEXT"), ("deleted_by", "INTEGER")],
     "workspaces": [("slack_url", "TEXT NOT NULL DEFAULT ''"), ("telegram_chat", "TEXT NOT NULL DEFAULT ''")],
@@ -320,12 +323,12 @@ def _wake_listeners():
         LIVE_SIGNAL.notify_all()
 
 
-class Store(V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, PlanningMixin, AdminMixin, IntegrationsMixin):
+class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, PlanningMixin, AdminMixin, IntegrationsMixin):
     def __init__(self, target, driver=None, notifier=None, env=None):
         """target: path of an SQLite file, or a postgresql:// URL."""
         self.env = os.environ if env is None else env
         self.database = Database(target, driver=driver)
-        self.database.init_schema(SCHEMA + V4_SCHEMA)
+        self.database.init_schema(SCHEMA + V4_SCHEMA + LAUNCH_SCHEMA)
         self.is_postgres = self.database.is_postgres
         with self.db() as con:
             for table, cols in MIGRATIONS.items():
@@ -335,6 +338,7 @@ class Store(V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, Planning
                         con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {sql}")
         self._adopt_version1_data()
         self._v4_init()
+        self._launch_init()
         if notifier is None:
             from notify import Notifier
             notifier = Notifier(env=self.env)
@@ -348,7 +352,7 @@ class Store(V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, Planning
         return self.database.describe()
 
     def _adopt_version1_data(self):
-        """A database from version 1 had one team and no workspaces: put everything into one workspace."""
+        """A database from version 1.1 had one team and no workspaces: put everything into one workspace."""
         with self.db() as con:
             if con.execute("SELECT COUNT(*) FROM workspaces").fetchone()[0]:
                 return
@@ -582,7 +586,7 @@ class Store(V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, Planning
         con.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
                     "ON CONFLICT (key) DO UPDATE SET value = excluded.value", (key, value))
 
-    def save_site_settings(self, admin_id, allow_registration):            # version 2 (kept for old forms)
+    def save_site_settings(self, admin_id, allow_registration):            # version 1.2 (kept for old forms)
         with self.db() as con:
             self._put_setting(con, "allow_registration", "1" if allow_registration else "0")
             self.log(con, admin_id, "settings_updated")
@@ -1007,7 +1011,7 @@ class Store(V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, Planning
             t = con.execute("SELECT title FROM tasks WHERE id = ? AND workspace_id = ?", (task_id, ws)).fetchone()
             if not t:
                 raise TaskError("Task not found.")
-            self._to_trash(con, user_id, ws, task_id)                         # version 3: can be restored
+            self._to_trash(con, user_id, ws, task_id)                         # version 1.3: can be restored
             self.log(con, user_id, "task_deleted", t["title"], ws=ws, title=t["title"])
 
     def task(self, task_id, ws=None, trashed=False):

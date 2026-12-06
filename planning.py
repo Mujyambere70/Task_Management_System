@@ -1,5 +1,5 @@
 """
-planning.py - planning tools of TaskFlow 3 (the "future scope" of version 2).
+planning.py - planning tools of TaskFlow 1.3 (the "future scope" of version 1.2).
 
   * labels (tags) with colours, many per task
   * sprints with a goal, dates, a sprint burndown and a velocity chart

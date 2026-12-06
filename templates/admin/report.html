@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Weekly report{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Weekly report</h1><p class="muted">{{ 'The week from {0} to {1}. Every Monday this report goes by email to the site administrators (demo and test addresses are skipped).'|tr|replace('{0}', rep.since)|replace('{1}', rep.until) }}{% if telegram %} {{ 'It also goes to the Telegram chat in ADMIN_TELEGRAM_CHAT.'|tr }}{% endif %}</p></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-primary"><svg class="i"><use href="#i-mail"/></svg> Send now</button></form></div>
+{% include "admin/_nav.html" %}
+<div class="kpis six">
+  <div class="kpi"><div><small>People</small><b>{{ rep.people }}</b><span class="small muted">{{ '{0} new'|tr|replace('{0}', rep.new_people) }}</span></div></div>
+  <div class="kpi"><div><small>Active workspaces</small><b>{{ rep.active_workspaces }}</b><span class="small muted">{{ '{0} new'|tr|replace('{0}', rep.new_workspaces) }}</span></div></div>
+  <div class="kpi"><div><small>Tasks done</small><b class="green">{{ rep.tasks_done }}</b><span class="small muted">{{ '{0} created'|tr|replace('{0}', rep.tasks_created) }}</span></div></div>
+  <div class="kpi"><div><small>Overdue now</small><b class="{{ 'red' if rep.overdue }}">{{ rep.overdue }}</b></div></div>
+  <div class="kpi"><div><small>Time logged</small><b>{{ rep.hours_logged }} h</b></div></div>
+  <div class="kpi"><div><small>Messages failed</small><b class="{{ 'red' if rep.failed }}">{{ rep.failed }}</b><span class="small muted">{{ '{0} sent'|tr|replace('{0}', rep.sent) }}</span></div></div>
+</div>
+<div class="grid-2">
+<section class="card flush">
+  <div class="card-head pad"><h2><svg class="i"><use href="#i-chart"/></svg> Busiest workspaces</h2></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Workspace</th><th>Changes</th></tr></thead><tbody>
+  {% for b in rep.busiest %}<tr><td translate="no">{{ b.name }}</td><td>{{ b.changes }}</td></tr>{% else %}<tr><td colspan="2"><div class="empty small">No changes this week.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <ul class="services pad">
+    <li><svg class="i"><use href="#i-lock"/></svg><div><b>Wrong passwords</b><small>Failed sign-ins in the week</small></div><span class="pill {{ 'st-review' if rep.wrong_passwords > 20 else 'st-done' }}">{{ rep.wrong_passwords }}</span></li>
+    <li><svg class="i"><use href="#i-share"/></svg><div><b>Share links and QR codes</b><small>{{ 'Views of share links: {0}. QR scans: {1}.'|tr|replace('{0}', rep.share_views)|replace('{1}', rep.qr_scans) }}</small></div></li>
+  </ul>
+</section>
+<section class="card">
+  <h2><svg class="i"><use href="#i-mail"/></svg> The email</h2>
+  <p class="small"><b translate="no">{{ subject }}</b></p>
+  <pre class="mail-preview" translate="no">{{ text }}</pre>
+</section>
+</div>
+{% endblock %}

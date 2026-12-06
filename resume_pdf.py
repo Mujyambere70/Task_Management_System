@@ -1,7 +1,7 @@
 """
-resume_pdf.py - the resume as a real PDF file made on the server (version 3).
+resume_pdf.py - the resume as a real PDF file made on the server (version 1.3).
 
-Version 2 only had "Print -> Save as PDF" in the browser, so the result changed a little from browser to browser.
+Version 1.2 only had "Print -> Save as PDF" in the browser, so the result changed a little from browser to browser.
 This file draws the resume with reportlab: A4, the accent colour of the resume, the photo, clickable links,
 and the same sections. The layout follows the design: one column (classic, timeline) or a side column
 (modern, compact, elegant).

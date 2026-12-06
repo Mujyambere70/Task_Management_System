@@ -7,15 +7,21 @@ Demo:  admin@taskflow.demo / Admin@1234   (more users in README)
 
 Database: SQLite file taskflow.db on your computer, or PostgreSQL when DATABASE_URL is set (online).
 
-Version 3: sprints, Gantt chart, labels, dependencies, recurring tasks, search, trash, iCal feed, Slack / Telegram,
+Version 1.3: sprints, Gantt chart, labels, dependencies, recurring tasks, search, trash, iCal feed, Slack / Telegram,
 Web Push, suggested estimates, resume PDF; and a back office where the site administrator manages everything
 (planning_views.py, admin_views.py).
 
-Version 4: custom board columns with WIP limits, custom fields, automation rules, saved views, task templates,
+Version 1.4: custom board columns with WIP limits, custom fields, automation rules, saved views, task templates,
 REST API with personal keys, signed webhooks, retries of failed emails, weekly digest, calendar import and
 subscriptions, a better estimate, S3 file storage, Google / Microsoft sign-in, translation suggestions,
 sign-in limits, security headers, compressed pages, dark mode, command palette and an offline page
 (v4_store.py, v4_views.py, oidc.py, s3.py, livebus.py).
+
+Version 1.4, launch part: rules with many conditions and actions, scheduled rules, Slack / Telegram retries, weekly
+administrator report, sign-in with Apple, Facebook, Yandex and GitHub, share links with notes and tags, embeddable
+boards, dynamic QR codes, offline board changes, due dates written into Google Calendar / Outlook, SCIM 2.0,
+OpenAPI description and client files, an estimate that knows each person, a file move tool, live updates
+without a direct database connection and long-lived browser caching (launch_store.py, launch_views.py, sso.py).
 """
 
 import calendar
@@ -47,7 +53,7 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.clou
 GZIP_TYPES = {"text/html", "application/json", "text/css", "application/javascript", "text/javascript", "text/csv",
               "text/calendar", "image/svg+xml"}
 DEVELOPER = {"name": "Jean Michel Mujyambere", "github": "https://github.com/Mujyambere70"}
-VERSION = "4.0"
+VERSION = "1.4"
 
 
 def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=None, env=None):
@@ -72,8 +78,18 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     if env.get("DATABASE_URL") and store.is_postgres and app.config["JOBS"] and env.get("LIVE_BUS", "1") != "0":
         import livebus                                   # live board updates across processes (PostgreSQL)
         from store import _wake_listeners
-        livebus.Listener(lambda: store.database._driver.connect(livebus.direct_url(store.database.target), autocommit=True),
-                         _wake_listeners).start()
+        poller = livebus.Poller(store.latest_event_id, _wake_listeners)
+        if env.get("LIVE_MODE") == "poll":               # pooled connections only: no LISTEN at all
+            app.config["LIVE_MODE"] = "PostgreSQL, checked every second (LIVE_MODE=poll)"
+            poller.start()
+        else:
+            app.config["LIVE_MODE"] = "PostgreSQL LISTEN / NOTIFY"
+
+            def switched(mode):
+                app.config["LIVE_MODE"] = "PostgreSQL, checked every second (no direct connection for LISTEN)"
+            livebus.Listener(lambda: store.database._driver.connect(livebus.direct_url(store.database.target),
+                                                                    autocommit=True),
+                             _wake_listeners, fallback=poller, on_mode=switched).start()
     if seed and store.count_users() == 0:
         from demo_data import load_demo
         load_demo(store)
@@ -167,8 +183,9 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
             g.user = dict(u, site_admin=u["role"] == "admin", role=role, guest_admin=not store.member_role(ws, u["id"]))
         if "csrf" not in session:
             session["csrf"] = secrets.token_hex(16)
-        g.api = request.path.startswith("/api/v1/")          # the REST API signs in with a key, not a cookie
-        if request.method == "POST" and request.endpoint not in ("cron_run",) and not g.api:
+        # the REST API and SCIM sign in with a key, not a cookie; Apple posts its sign-in answer from its own site
+        g.api = request.path.startswith(("/api/v1/", "/scim/v2/"))
+        if request.method == "POST" and request.endpoint not in ("cron_run", "sso_callback") and not g.api:
             token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
             if not token or not secrets.compare_digest(token, session["csrf"]):
                 abort(400, "Your session expired. Please reload the page and try again.")
@@ -190,9 +207,12 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
             resp.set_data(page.replace('<html lang="en">', f"<html {attrs}>", 1))
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
-        if resp.mimetype == "text/html":                  # version 4: what a page may load and who may frame it
-            resp.headers.setdefault("Content-Security-Policy", CSP)
-            resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        if resp.mimetype == "text/html":                  # version 1.4: what a page may load and who may frame it
+            if g.get("frameable"):                       # 1.4 launch part: an embedded board may be framed anywhere
+                resp.headers.setdefault("Content-Security-Policy", CSP.replace("frame-ancestors 'self'", "frame-ancestors *"))
+            else:
+                resp.headers.setdefault("Content-Security-Policy", CSP)
+                resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
             resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
             if g.get("user"):
                 resp.headers.setdefault("Cache-Control", "no-store")     # private pages are not kept by the browser
@@ -328,7 +348,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
         if request.method == "POST":
             email = request.form.get("email", "")
             wait = store.login_wait(email, client_ip())
-            if wait:                                     # version 4: too many wrong passwords
+            if wait:                                     # version 1.4: too many wrong passwords
                 flash(tr("Too many wrong tries. Please wait {0} minutes and try again.").replace("{0}", str(wait)), "error")
                 return render_template("auth/login.html", email=email), 429
             try:
@@ -536,7 +556,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
                             priority=a.get("priority", ""), sort="priority")
         tasks = filter_v3(tasks, a)
         columns = {key: [t for t in tasks if t["status"] == key] for key, _ in STATUSES}
-        custom = store.columns(g.ws)                                   # version 4: the workspace's own columns
+        custom = store.columns(g.ws)                                   # version 1.4: the workspace's own columns
         placed = store.place_in_columns(custom, tasks) if custom else {}
         return render_template("board.html", columns=columns, custom=custom, placed=placed,
                                users=store.users(g.ws, active_only=True),
@@ -551,7 +571,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
             return jsonify(ok=False, error=tr("You can only move tasks you created or that are assigned to you.")), 403
         data = request.get_json(silent=True) or {}
         try:
-            if str(data.get("column") or "").isdigit():                # version 4: custom column (WIP limit)
+            if str(data.get("column") or "").isdigit():                # version 1.4: custom column (WIP limit)
                 col = store.move_to_column(g.user["id"], g.ws, task_id, int(data["column"]))
                 return jsonify(ok=True, status=col["base_status"], label=col["name"])
             store.set_status(g.user["id"], g.ws, task_id, data.get("status"))
@@ -618,7 +638,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
                                tlabels=store.task_labels([t["id"] for t in tasks]))
 
     def filter_v3(tasks, a):
-        """Version 3 filters: label and sprint."""
+        """Version 1.3 filters: label and sprint."""
         if a.get("label", "").isdigit():
             keep = store.tasks_with_label(g.ws, int(a["label"]))
             tasks = [t for t in tasks if t["id"] in keep]
@@ -677,7 +697,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
                     "sprint_id": request.args.get("sprint", str(active["id"]) if active else ""),
                     "labels": request.args.getlist("label")}
             tpl = store.template(g.ws, request.args.get("template", type=int) or 0)
-            if tpl:                                       # version 4: start from a task template
+            if tpl:                                       # version 1.4: start from a task template
                 form.update(title=tpl["title"], description=tpl["description"], priority=tpl["priority"],
                             project_id=str(tpl["project_id"] or form["project_id"]), labels=[str(x) for x in tpl["labels"]],
                             estimate=fmt_minutes(tpl["estimate_minutes"], "en") if tpl["estimate_minutes"] else "",
@@ -1051,7 +1071,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     @app.route("/admin/settings", methods=["GET", "POST"])
     @site_admin_required
     def admin_settings():
-        """Version 2 address: the settings now live on /admin/site."""
+        """Version 1.2 address: the settings now live on /admin/site."""
         if request.method == "POST":
             store.save_site(g.user["id"], {"allow_registration": request.form.get("allow_registration", "")})
             flash("Settings saved.", "success")
@@ -1291,15 +1311,17 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     def about():
         return render_template("about.html")
 
-    # ------------------------------------------------------------ version 3 pages
+    # ------------------------------------------------------------ version 1.3 pages
     import admin_views
     import planning_views
     planning_views.register(app, store, login_required, admin_required, base_url, env)
     admin_views.register(app, store, site_admin_required, base_url, env)
 
-    # ------------------------------------------------------------ version 4 pages
+    # ------------------------------------------------------------ version 1.4 pages
     import v4_views
     v4_views.register(app, store, login_required, admin_required, site_admin_required, base_url, env)
+    import launch_views
+    launch_views.register(app, store, login_required, admin_required, site_admin_required, base_url, env)
 
     # ------------------------------------------------------------ resumes
     import resume_views

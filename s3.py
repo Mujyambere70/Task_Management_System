@@ -1,5 +1,5 @@
 """
-s3.py - (v4) keep task files in S3-compatible object storage instead of the database.
+s3.py - (1.4) keep task files in S3-compatible object storage instead of the database.
 
 Works with Amazon S3, Cloudflare R2, Backblaze B2, MinIO, Tigris on Fly.io ... anything that speaks the S3 API.
 Switch it on with environment variables (secrets, never in the code):
@@ -10,7 +10,7 @@ Switch it on with environment variables (secrets, never in the code):
     S3_ACCESS_KEY, S3_SECRET_KEY
 
 Requests are signed with AWS Signature Version 4 (written here with hashlib/hmac, no boto3 needed).
-Without S3_BUCKET the files stay in the database as in version 3.
+Without S3_BUCKET the files stay in the database as in version 1.3.
 """
 
 import hashlib

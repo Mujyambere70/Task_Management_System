@@ -86,7 +86,7 @@ body.cv-embed { margin: 0; background: #e9ebf2; }
 .theme-compact .cv-body:not(:has(.cv-side)) { grid-template-columns: 1fr; }
 .theme-compact h2 { border-bottom: 1px solid var(--rule); padding-bottom: 3px; }
 
-/* elegant (version 3): dark side column the full height of the page, name in large thin letters */
+/* elegant (version 1.3): dark side column the full height of the page, name in large thin letters */
 .theme-elegant { position: relative; display: grid; grid-template-columns: 35% 1fr; grid-template-rows: auto 1fr; }
 .theme-elegant .cv-head { position: static; grid-column: 1 / -1; display: flex; gap: 22px; align-items: center;
   padding: 30px 34px 22px; border-bottom: 4px solid var(--accent); }
@@ -103,7 +103,7 @@ body.cv-embed { margin: 0; background: #e9ebf2; }
 .theme-elegant .cv-main { padding: 24px 30px; }
 .theme-elegant .cv-body:not(:has(.cv-side)) { grid-template-columns: 1fr; }
 
-/* timeline (version 3): one column, every item hangs on a vertical line with a dot */
+/* timeline (version 1.3): one column, every item hangs on a vertical line with a dot */
 .theme-timeline { padding: 34px 44px; }
 .theme-timeline .cv-head { display: flex; gap: 22px; align-items: center; margin-bottom: 20px; }
 .theme-timeline .cv-photo { border-color: var(--accent); }

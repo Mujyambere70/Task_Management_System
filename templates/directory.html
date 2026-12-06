@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Directory (SCIM){% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Directory (SCIM)</h1><p class="muted">{{ 'Let the company directory (Okta, Microsoft Entra ID, Google Workspace, JumpCloud ...) add and remove the members of {0} by itself.'|tr|replace('{0}', workspace.name) }}</p></div>
+  <a class="btn btn-light" href="{{ url_for('workspace_tools', section='board') }}"><svg class="i"><use href="#i-bolt"/></svg> Workspace tools</a>
+</div>
+<nav class="tabs">
+  {% for key, label in [('board', 'Board columns'), ('fields', 'Custom fields'), ('automations', 'Automations'), ('webhooks', 'Webhooks')] %}
+  <a href="{{ url_for('workspace_tools', section=key) }}">{{ label }}</a>
+  {% endfor %}
+  <a href="{{ url_for('workspace_directory') }}" class="on">Directory (SCIM)</a>
+</nav>
+{% if new_key %}
+<div class="card notice-card"><h2><svg class="i"><use href="#i-lock"/></svg> Your new directory key</h2>
+  <p>Copy it now into the directory - TaskFlow keeps only a fingerprint of it and cannot show it again.</p>
+  <div class="copy-row"><input readonly value="{{ new_key }}" id="newKey" translate="no"><button class="btn btn-light sm" data-copy="#newKey"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div></div>
+{% endif %}
+<div class="grid-2">
+<section class="card">
+  <h2><svg class="i"><use href="#i-link"/></svg> Settings for the directory</h2>
+  <dl class="facts">
+    <dt>SCIM base address</dt><dd><div class="copy-row"><input readonly value="{{ scim_url }}" id="scimUrl" translate="no"><button class="btn btn-light sm" data-copy="#scimUrl"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div></dd>
+    <dt>Authentication</dt><dd>HTTP header, Bearer token (the key below)</dd>
+    <dt>User name</dt><dd>The email address of the person</dd>
+    <dt>What it can do</dt><dd>Add people (a new account is made when needed), change names, switch people off (they leave this workspace; their account and their work stay) and remove them.</dd>
+  </dl>
+  <p class="small muted">A person added by the directory has no password they know: they sign in with single sign-on or use “Forgot password”. Workspace administrators can never be removed by the directory when they are the last one.</p>
+</section>
+<section class="card flush">
+  <div class="card-head pad"><h2><svg class="i"><use href="#i-lock"/></svg> Directory keys</h2>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="create"><button class="btn btn-primary sm"><svg class="i"><use href="#i-plus"/></svg> New key</button></form></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Key</th><th>Made</th><th>Last used</th><th></th></tr></thead>
+    <tbody>
+    {% for k in keys %}
+    <tr><td translate="no">{{ k.prefix }}…</td><td>{{ k.created_at|ago }}</td><td>{{ k.last_used|ago if k.last_used else 'Never' }}</td>
+      <td><form method="post" data-confirm="Delete this key? The directory cannot change the workspace any more."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="key_id" value="{{ k.id }}">
+        <button class="icon-btn sm" title="Delete" aria-label="Delete"><svg class="i"><use href="#i-trash"/></svg></button></form></td></tr>
+    {% else %}<tr><td colspan="4"><div class="empty small">No keys yet.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+</div>
+{% endblock %}

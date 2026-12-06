@@ -41,7 +41,7 @@ class NoticesMixin:
                     (ws, user_id, "notification", task_id, text_l, now()))
         from store import _wake_listeners
         con.after_commit.append(_wake_listeners)
-        if hasattr(self, "queue_push"):                   # version 3: also to the phones of the person
+        if hasattr(self, "queue_push"):                   # version 1.3: also to the phones of the person
             self.queue_push(con, user_id, self.site("site_name"), text_l, f"/tasks/{task_id}" if task_id else "/")
         if not (email and u["notify_email"] and self.notifier and self.notifier.email_provider()):
             return
@@ -153,14 +153,14 @@ class NoticesMixin:
             return None
         NoticesMixin._last_jobs = time.time()
         if not force and hasattr(self, "claim_jobs") and not self.claim_jobs():
-            return None                                  # version 4: another worker or server just ran them
+            return None                                  # version 1.4: another worker or server just ran them
         sent = self.send_reminders()
         cutoff = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
         with self.db() as con:
             con.execute("DELETE FROM events WHERE created_at < ?", (cutoff,))
         purged = self.empty_old_trash() if hasattr(self, "empty_old_trash") else 0
         out = {"reminders": sent, "trash_emptied": purged}
-        if hasattr(self, "v4_housekeeping"):          # version 4: retries, weekly digest, calendar subscriptions
+        if hasattr(self, "v4_housekeeping"):          # version 1.4: retries, weekly digest, calendar subscriptions
             if force or self.http is not None:
                 out.update(self.v4_housekeeping())
             else:                                     # network work must not slow down the page

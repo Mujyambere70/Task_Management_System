@@ -1,4 +1,4 @@
-"""Tests of TaskFlow 3: sprints, Gantt, dependencies, repeating tasks, labels, trash, search, estimates,
+"""Tests of TaskFlow 1.3: sprints, Gantt, dependencies, repeating tasks, labels, trash, search, estimates,
 integrations (iCal, Slack, Telegram, Web Push, outbox) and the site administrator back office."""
 
 import base64
@@ -577,7 +577,7 @@ class TestTranslationsAuditRestore(V3):
 @unittest.skipIf(PG_URL, "the old-version file test is for SQLite")
 class TestUpgradeFromVersion2(unittest.TestCase):
     def test_v2_database_gets_new_columns(self):
-        """A database made by TaskFlow 2 (tests/fixtures/taskflow_v2.sql) opens in version 3 without losing data."""
+        """A database made by TaskFlow 1.2 (tests/fixtures/taskflow_v2.sql) opens in version 1.3 without losing data."""
         path = os.path.join(tempfile.mkdtemp(), "old.db")
         con = sqlite3.connect(path)
         with open(os.path.join(os.path.dirname(__file__), "fixtures", "taskflow_v2.sql"), encoding="utf-8") as f:

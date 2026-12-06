@@ -1,5 +1,5 @@
 """
-admin_store.py - what the site administrator manages in TaskFlow 3, and the profile of every person.
+admin_store.py - what the site administrator manages in TaskFlow 1.3, and the profile of every person.
 
   * 20 site settings (name, logo, colour, announcement, languages, sign-up, limits, maintenance, trash, email ...)
     checked by their type and written in the audit log
@@ -38,6 +38,10 @@ SITE_SETTINGS = {
     "max_resumes": ("Accounts", "Most resumes per person", "int:1:50", "10", ""),
     "max_file_mb": ("Files", "Largest file (MB)", "int:1:20", "5", "Files are kept in the database, or in S3 storage when S3_BUCKET is set."),
     "max_files": ("Files", "Most files per task", "int:1:50", "10", ""),
+    "calendar_hours": ("Calendars", "Hours between checks of followed calendars", "int:1:24", "6",
+                       "Each person can also press \"Check now\" on the calendar import page."),
+    "admin_report": ("Email", "Weekly report to the site administrators", "bool", "1",
+                     "Every Monday: people, tasks, messages and problems of the past week."),
     "trash_days": ("Data", "Days deleted tasks stay in the trash", "int:1:365", "30", ""),
     "maintenance": ("Maintenance", "Maintenance mode", "bool", "",
                     "Only site administrators can use the site; everybody else sees the message."),
@@ -368,7 +372,7 @@ class AdminMixin:
                      "resumes", "ui_overrides", "settings"]
 
     def restore_backup(self, admin_id, blob):
-        """Replace all data with a backup made by TaskFlow (version 2 or 3). The login key is kept."""
+        """Replace all data with a backup made by TaskFlow (version 1.2 or 1.3). The login key is kept."""
         import gzip
         try:
             raw = gzip.decompress(blob) if blob[:2] == b"\x1f\x8b" else blob

@@ -1,4 +1,4 @@
-// TaskFlow 4 - dark mode, quick-action box (Ctrl+K), keyboard shortcuts, automation form
+// TaskFlow 1.4 - dark mode, quick-action box (Ctrl+K), keyboard shortcuts, automation form
 (function () {
   const csrf = document.querySelector('meta[name=csrf-token]')?.content;
   const body = document.body;
@@ -85,19 +85,5 @@
     else if (e.key === '?') { e.preventDefault(); openPalette(); }
   });
 
-  // ----- automation rule form: show only the box that the chosen action needs
-  const rule = document.getElementById('ruleForm');
-  if (rule) {
-    const trig = rule.querySelector('[name=trigger_kind]'), act = rule.querySelector('[name=action_kind]');
-    const hidden = document.getElementById('actionValue');
-    const sync = () => {
-      rule.querySelectorAll('[data-show-when]').forEach(l => { l.hidden = l.dataset.showWhen !== trig.value; });
-      rule.querySelectorAll('[data-pick]').forEach(l => { l.hidden = !l.dataset.pick.split(' ').includes(act.value); });
-    };
-    trig.addEventListener('change', sync); act.addEventListener('change', sync); sync();
-    rule.addEventListener('submit', () => {
-      const box = [...rule.querySelectorAll('[data-for]')].find(x => x.dataset.for.split(' ').includes(act.value));
-      hidden.value = box ? box.value : '';
-    });
-  }
+  // (the automation rule form moved to launch.js: several conditions and actions)
 })();

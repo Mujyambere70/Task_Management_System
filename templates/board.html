@@ -7,6 +7,7 @@
   <div>
     <h1>{% if current %}<i class="dot big" style="background:{{ current.color }}"></i><span translate="no">{{ current.name }}</span>{% else %}Team board{% endif %}</h1>
     <p class="muted">{% if current %}<span translate="no">{{ current.description }}</span>{% else %}Drag cards between columns to change their status. Changes of your teammates appear here live.{% endif %}</p>
+    <span id="offlineBadge" class="pill st-review" hidden role="status"></span>
   </div>
   <a class="btn btn-primary" href="{{ url_for('task_new', project=args.get('project', '')) }}"><svg class="i"><use href="#i-plus"/></svg> New task</a>
 </div>

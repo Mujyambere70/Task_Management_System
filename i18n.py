@@ -49,7 +49,7 @@ def catalog(lang):
     return exact, patterns
 
 
-# version 3: words changed by the site administrator (Admin -> Translations) win over the built-in catalog.
+# version 1.3: words changed by the site administrator (Admin -> Translations) win over the built-in catalog.
 # `overrides_source(lang)` reads them from the database; they are cached until somebody changes one.
 overrides_source = None
 _overrides_cache = {}

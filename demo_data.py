@@ -42,7 +42,7 @@ PROJECTS = [
     (0, "PyBank — Online Banking", "Net-banking web app designed with OOP: transfers, statements, cards, PIN "
      "security. Python · Flask · PostgreSQL.", "#0ea5e9", 0),
     (0, "TaskFlow — Task Manager", "This app: the HyperionDev capstone console program rebuilt as a full web app. "
-     "Version 2: workspaces, live board, reminders, files, time tracking, resumes.", "#4f46e5", 0),
+     "Version 1.2: workspaces, live board, reminders, files, time tracking, resumes.", "#4f46e5", 0),
     (0, "CalcWise — Finance Calculator", "Investment, loan and bond calculators with charts.", "#ec4899", 4),
     (0, "Certifications & Career", "Google certificates, AWS Cloud Practitioner, CV and portfolio.", "#8b5cf6", 0),
     (1, "Lab works", "Computational statistics, machine learning, PostgreSQL, mathematical modelling.", "#10b981", 0),
@@ -85,7 +85,7 @@ TASKS = [
      "todo", "low", 0, 6, []),
     # ---- TaskFlow
     (2, "Several workspaces for different teams", "Memberships with roles, invite links, workspace switcher.",
-     "done", "urgent", 0, -6, ["+Tables and migration of version 1 data", "+Invite link", "+Switcher in the sidebar"]),
+     "done", "urgent", 0, -6, ["+Tables and migration of version 1.1 data", "+Invite link", "+Switcher in the sidebar"]),
     (2, "Real-time board updates with WebSockets", "flask-sock + events table, polling as a fallback.",
      "done", "high", 2, -4, []),
     (2, "Email reminders one day before a deadline", "Brevo or SMTP; demo addresses are never emailed.",
@@ -97,11 +97,11 @@ TASKS = [
      "in_progress", "high", 0, 1, ["+Editor with live preview", "+Public page", "+Explore", "Import from JSON Resume"]),
     (2, "Translate the interface into 7 languages", "English, Russian, French, Spanish, Arabic (RTL), Chinese, Kinyarwanda.",
      "review", "high", 3, 0, ["+Catalogs", "+Right-to-left layout", "Native speaker check for Kinyarwanda"]),
-    (2, "Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL", "Dockerfile, fly.toml, secrets DATABASE_URL and SECRET_KEY.",
+    (2, "Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL", "Dockerfile, fly.toml, secrets DATABASE_URL and SECRET_KEY.",
      "todo", "urgent", 0, 2, ["fly launch --no-deploy", "fly secrets set", "fly deploy", "Update README links"]),
     (2, "Accessibility check (keyboard and contrast)", "", "todo", "medium", 5, 5, []),
-    (2, "Dark mode", "Version 4: light, dark or like the device, chosen in the top bar.", "done", "low", 3, -1, []),
-    (2, "Sprints, Gantt chart and task dependencies", "Version 3: sprint burndown and velocity, Gantt bars with arrows, "
+    (2, "Dark mode", "Version 1.4: light, dark or like the device, chosen in the top bar.", "done", "low", 3, -1, []),
+    (2, "Sprints, Gantt chart and task dependencies", "Version 1.3: sprint burndown and velocity, Gantt bars with arrows, "
      "\"waits for\" links that block finishing too early.", "in_progress", "high", 0, 4,
      ["+Sprints and burndown", "+Gantt chart", "Dependency arrows on the board"]),
     (2, "Site administrator back office", "Accounts, workspaces, resumes, translations, messages sent, audit log, "
@@ -109,7 +109,7 @@ TASKS = [
     (2, "Web Push, calendar feed and Slack / Telegram messages", "", "todo", "high", 2, 6, []),
     (2, "Resume as a PDF made on the server", "Same designs as the web page, with Arabic and Chinese fonts.",
      "todo", "medium", 1, 8, []),
-    (2, "Custom board columns with WIP limits", "Version 4: own columns for every workspace, each tied to one of the "
+    (2, "Custom board columns with WIP limits", "Version 1.4: own columns for every workspace, each tied to one of the "
      "four states, with a limit of cards per column.", "in_progress", "high", 0, 3,
      ["+Columns table", "+Drag a card to a column", "Message when a column is full"]),
     (2, "Automation rules and signed webhooks", "When ... then ... rules; webhooks signed with HMAC-SHA256 and tried "
@@ -127,7 +127,7 @@ TASKS = [
     (4, "AWS Cloud Practitioner — finish course modules", "", "in_progress", "high", 0, 12,
      ["+Cloud concepts", "+Security and compliance", "Technology and services", "Billing and pricing"]),
     (4, "Update GitHub profile links to fly.dev", "The old Render links do not work any more.", "todo", "high", 0, 1, []),
-    (4, "Write a LinkedIn post about TaskFlow v2", "", "todo", "low", 0, 4, []),
+    (4, "Write a LinkedIn post about TaskFlow 1.2", "", "todo", "low", 0, 4, []),
     # ---- SFU: lab works (second workspace)
     (5, "Computational statistics — lab work (variant 14)", "Вычислительная статистика: code in Python and R + defense report.",
      "in_progress", "high", 0, 3, ["+Load the dataset", "+Descriptive statistics", "Histogram and box plot",
@@ -296,7 +296,7 @@ def load_demo(store):
             store.notify(con, admin, kind, text.replace("{0}", USERS[who][0] if who is not None else "")
                          .replace("{1}", title or ""), ws=ws, task_id=tid)
         note("mention", "{0} mentioned you in “{1}”.", "Printable invoices", 1)
-        note("assigned", "{0} assigned “{1}” to you.", "Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL", 2)
+        note("assigned", "{0} assigned “{1}” to you.", "Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL", 2)
         note("comment", "{0} commented on “{1}”.", "Regression exercise: compare Python and R output", 6)
         note("reminder", "“{1}” is due tomorrow.", "Update GitHub profile links to fly.dev")
         con.execute("DELETE FROM events")              # old live events are not needed
@@ -310,7 +310,7 @@ def load_demo(store):
             [rnd.randint(1, 10) for _ in range(24)], 1)) + "\n"
     store.add_attachment(user_ids[6], task_ids["Share clean datasets for the group"][0], "study_hours.csv",
                          csv_data.encode())
-    store.add_attachment(admin, task_ids["Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL"][0], "deploy-steps.md",
+    store.add_attachment(admin, task_ids["Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL"][0], "deploy-steps.md",
                          DEPLOY_NOTES.encode())
 
     # resumes
@@ -329,12 +329,13 @@ def load_demo(store):
             con.execute("UPDATE resumes SET visibility = 'public', views = ? WHERE id = ?", (views, r))
     _planning_demo(store, admin, ws_ids, task_ids, today)
     _v4_demo(store, admin, user_ids, ws_ids, task_ids)
+    _launch_demo(store, admin, user_ids, ws_ids, task_ids)
     with store.db() as con:
         con.execute("DELETE FROM events")
 
 
 def _planning_demo(store, admin, ws_ids, task_ids, today):
-    """Version 3 demo data: labels, two sprints (one closed, one active), "waits for" links, a weekly task and
+    """Version 1.3 demo data: labels, two sprints (one closed, one active), "waits for" links, a weekly task and
     start dates for the Gantt chart."""
     labels = {}
     for ws_i, name, color in [(0, "bug", "#ef4444"), (0, "feature", "#4f46e5"), (0, "deploy", "#0ea5e9"),
@@ -345,7 +346,7 @@ def _planning_demo(store, admin, ws_ids, task_ids, today):
         "Printable invoices": ["feature"], "Mobile layout for checkout": ["design", "bug"],
         "Move Yo Delivery to Gunicorn on Fly.io": ["deploy"], "Daily transfer limits and session timeout": ["feature"],
         "Bank-style UI with real pictures": ["design"], "Write user guide: how to run the app": ["docs"],
-        "Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL": ["deploy"], "Dark mode": ["design", "feature"],
+        "Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL": ["deploy"], "Dark mode": ["design", "feature"],
         "Sprints, Gantt chart and task dependencies": ["feature"], "Site administrator back office": ["feature"],
         "Web Push, calendar feed and Slack / Telegram messages": ["feature"],
         "Resume as a PDF made on the server": ["feature"], "Renew domain and SSL certificate": ["deploy"],
@@ -366,7 +367,7 @@ def _planning_demo(store, admin, ws_ids, task_ids, today):
                                                       (today - timedelta(days=7)).isoformat(), "closed", admin,
                                                       ts(today - timedelta(days=21), 9), ts(today - timedelta(days=7), 18))).lastrowid
         s2 = con.execute("INSERT INTO sprints (workspace_id, name, goal, start_date, end_date, status, created_by, created_at) "
-                         "VALUES (?,?,?,?,?,?,?,?)", (ws0, "Sprint 2 — TaskFlow 3", "Planning tools, admin back office and the new deploy.",
+                         "VALUES (?,?,?,?,?,?,?,?)", (ws0, "Sprint 2 — TaskFlow 1.3", "Planning tools, admin back office and the new deploy.",
                                                       (today - timedelta(days=6)).isoformat(),
                                                       (today + timedelta(days=7)).isoformat(), "active", admin,
                                                       ts(today - timedelta(days=7), 9))).lastrowid
@@ -379,13 +380,13 @@ def _planning_demo(store, admin, ws_ids, task_ids, today):
         # start dates so the Gantt chart shows real lengths of work
         for title, back in [("Sprints, Gantt chart and task dependencies", 5), ("Site administrator back office", 4),
                             ("Web Push, calendar feed and Slack / Telegram messages", -2), ("Resume as a PDF made on the server", 1),
-                            ("Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL", 1), ("Mobile layout for checkout", 4),
+                            ("Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL", 1), ("Mobile layout for checkout", 4),
                             ("Daily transfer limits and session timeout", 3), ("Printable invoices", 3)]:
             tid, _ = task_ids[title]
             con.execute("UPDATE tasks SET start_date = ? WHERE id = ?", ((today - timedelta(days=back)).isoformat(), tid))
         # "waits for" links
-        for task, waits_for in [("Update GitHub profile links to fly.dev", "Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL"),
-                                ("Write a LinkedIn post about TaskFlow v2", "Update GitHub profile links to fly.dev"),
+        for task, waits_for in [("Update GitHub profile links to fly.dev", "Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL"),
+                                ("Write a LinkedIn post about TaskFlow 1.2", "Update GitHub profile links to fly.dev"),
                                 ("Web Push, calendar feed and Slack / Telegram messages", "Site administrator back office"),
                                 ("Resume as a PDF made on the server", "Sprints, Gantt chart and task dependencies")]:
             con.execute("INSERT INTO task_deps (task_id, blocked_by) VALUES (?,?)", (task_ids[task][0], task_ids[waits_for][0]))
@@ -394,7 +395,7 @@ def _planning_demo(store, admin, ws_ids, task_ids, today):
         con.execute("DELETE FROM activity WHERE action = 'labels_changed'")
 
 
-DEPLOY_NOTES = """# Deploy TaskFlow v2 (Fly.io + Neon)
+DEPLOY_NOTES = """# Deploy TaskFlow 1.2 (Fly.io + Neon)
 
 1. fly launch --no-deploy
 2. fly secrets set DATABASE_URL=... SECRET_KEY=... APP_URL=https://<app>.fly.dev
@@ -527,7 +528,7 @@ SAMPLE_RESUMES = [
 
 
 def _v4_demo(store, admin, user_ids, ws_ids, task_ids):
-    """Version 4 demo data: own board columns with WIP limits, custom fields, automation rules, task templates and
+    """Version 1.4 demo data: own board columns with WIP limits, custom fields, automation rules, task templates and
     saved views (all fictional)."""
     ws0, ws1 = ws_ids[0], ws_ids[1]
     store.start_custom_columns(admin, ws0)
@@ -548,7 +549,7 @@ def _v4_demo(store, admin, user_ids, ws_ids, task_ids):
     for title, p, a in [("Custom board columns with WIP limits", "5", "Frontend"),
                         ("Automation rules and signed webhooks", "8", "Backend"),
                         ("REST API with personal keys", "5", "Backend"), ("Sign in with Google and Microsoft", "3", "Backend"),
-                        ("Deploy TaskFlow v2 to Fly.io with Neon PostgreSQL", "3", "DevOps"),
+                        ("Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL", "3", "DevOps"),
                         ("Mobile layout for checkout", "3", "Frontend")]:
         if title in task_ids:
             store.set_field_values(ws0, task_ids[title][0], {points: p, area: a})
@@ -582,3 +583,55 @@ def _v4_demo(store, admin, user_ids, ws_ids, task_ids):
     store.suggest_translation(user_ids[8], "fr", "Quick actions", "Raccourcis", "")
     with store.db() as con:                    # the set-up above is not news for the activity feed
         con.execute("DELETE FROM activity WHERE action = 'settings_updated'")
+
+
+def _launch_demo(store, admin, user_ids, ws_ids, task_ids):
+    """Demo data of the launch part of 1.4: rules with several conditions and actions, a rule on a schedule, share
+    links with notes and tags, QR codes, and finished design tasks of Maria (slower than estimated) and Anna (faster),
+    so the estimate page can show the speed of each person. Everything is fictional."""
+    ws0 = ws_ids[0]
+    anna, david, maria = user_ids[1], user_ids[2], user_ids[3]
+    store.save_automation(admin, ws0, {"name": "Urgent bugs go to David", "trigger_kind": "task_created",
+                                       "cond_field": ["priority", "title_has"], "cond_value": ["urgent", "bug"],
+                                       "action_kind": ["assign", "due_in", "notify"],
+                                       "action_value": [str(david), "1", str(admin)]})
+    store.save_automation(admin, ws0, {"name": "Monday: overdue work becomes urgent", "trigger_kind": "scheduled",
+                                       "schedule": "mon", "cond_field": ["overdue"], "cond_value": [""],
+                                       "action_kind": ["priority", "notify"], "action_value": ["urgent", str(admin)]})
+    with store.db() as con:
+        con.execute("UPDATE automations SET runs = 3 WHERE name = 'Urgent bugs go to David'")
+        con.execute("UPDATE automations SET runs = 9 WHERE name = 'Monday: overdue work becomes urgent'")
+
+    when = datetime.now() - timedelta(days=12)
+    for who, title, est, real in [(maria, "Design the share link page", 120, 165),
+                                  (maria, "Design the QR code page", 90, 130),
+                                  (maria, "Design the weekly report email", 60, 85),
+                                  (anna, "Design the page for the login buttons", 90, 70),
+                                  (anna, "Design the page of the calendar connection", 120, 90)]:
+        tid = store.create_task(who, ws0, {"title": title, "priority": "medium", "status": "todo",
+                                           "assignee_id": who, "estimate_minutes": est})
+        stamp = when.strftime("%Y-%m-%d %H:%M:%S")
+        with store.db() as con:
+            con.execute("UPDATE tasks SET status = 'done', completed_at = ?, updated_at = ?, estimate_minutes = ? "
+                        "WHERE id = ?", (stamp, stamp, est, tid))
+            con.execute("INSERT INTO time_entries (task_id, workspace_id, user_id, started_at, ended_at, minutes, note, "
+                        "created_at) VALUES (?,?,?,?,?,?,?,?)", (tid, ws0, who, stamp, stamp, real, "", stamp))
+        when += timedelta(days=2)
+    store.create_task(maria, ws0, {"title": "Design the embedded board page", "priority": "medium", "status": "todo",
+                                   "assignee_id": maria})
+
+    board = task_ids.get("Deploy TaskFlow 1.2 to Fly.io with Neon PostgreSQL", [None])[0]
+    s1, _t1 = store.create_share(admin, ws0, "board", 0, "Progress of our team this week. Updated live.",
+                                 "teacher, weekly", embed=True)
+    if board:
+        store.create_share(admin, ws0, "task", board, "The deploy steps we agreed on.", "client", days=30)
+    store.create_qr(admin, ws0, "Board on the office wall", "board", "0")
+    store.create_qr(admin, ws0, "Weekly report for the teacher", "share", str(s1))
+    with store.db() as con:
+        con.execute("UPDATE share_links SET views = 23, last_view = ? WHERE id = ?",
+                    ((datetime.now() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S"), s1))
+        con.execute("UPDATE qr_codes SET scans = 14, last_scan = ? WHERE label = 'Board on the office wall'",
+                    ((datetime.now() - timedelta(hours=5)).strftime("%Y-%m-%d %H:%M:%S"),))
+        con.execute("UPDATE qr_codes SET scans = 6 WHERE label = 'Weekly report for the teacher'")
+        con.execute("DELETE FROM activity WHERE action IN ('settings_updated', 'share_created', 'qr_created')")
+

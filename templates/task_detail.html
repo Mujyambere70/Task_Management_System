@@ -16,6 +16,7 @@
       </div>
       <div class="actions">
         {% if can_edit(t) %}<a class="btn btn-light" href="{{ url_for('task_edit', task_id=t.id) }}"><svg class="i"><use href="#i-edit"/></svg> Edit</a>{% endif %}
+        <a class="btn btn-light" href="{{ url_for('share_links', kind='task', task=t.id) }}#shareForm"><svg class="i"><use href="#i-share"/></svg> Share</a>
         {% if can_delete(t) %}
         <form method="post" action="{{ url_for('task_delete', task_id=t.id) }}" data-confirm="Move this task to the trash? It can be restored from the Trash page.">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -38,7 +39,7 @@
     {% if suggestion %}
     <div class="suggest-card"><svg class="i"><use href="#i-sparkle"/></svg>
       <div><b>Suggested estimate: {{ suggestion.minutes|hours }}</b>
-        <small class="muted">From {{ suggestion.count }} similar finished tasks: {% for e in suggestion.examples %}<a href="{{ url_for('task_detail', task_id=e.id) }}" translate="no">{{ e.title }}</a> ({{ e.minutes|hours }}){{ ', ' if not loop.last }}{% endfor %}</small></div>
+        <small class="muted">From {{ suggestion.count }} similar finished tasks: {% for e in suggestion.examples %}<a href="{{ url_for('task_detail', task_id=e.id) }}" translate="no">{{ e.title }}</a> ({{ e.minutes|hours }}){{ ', ' if not loop.last }}{% endfor %}{% if suggestion.speed %}<br>{{ 'Changed for the speed of the assignee: × {0} (from {1} finished tasks; without it {2}).'|tr|replace('{0}', suggestion.speed.factor)|replace('{1}', suggestion.speed.tasks)|replace('{2}', suggestion.base_minutes|hours) }}{% endif %}</small></div>
       {% if can_edit(t) %}<form method="post" action="{{ url_for('task_use_estimate', task_id=t.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-light sm">Use it</button></form>{% endif %}
     </div>
     {% endif %}

@@ -52,4 +52,18 @@
       <tr><td><code>POST /api/v1/tasks/&lt;id&gt;/comments</code> {"body"}</td><td>Write a comment</td></tr>
     </tbody></table></div>
 </section>
+<section class="card api-doc">
+  <h2><svg class="i"><use href="#i-download"/></svg> OpenAPI description and ready clients</h2>
+  <p class="muted">The whole API as an OpenAPI 3.0 file: open it in Swagger UI or Postman, or make a client in any language with a code generator. Or take one of the two small clients below (no extra packages needed).</p>
+  <div class="btn-row">
+    <a class="btn btn-light" href="{{ url_for('openapi_json') }}" translate="no"><svg class="i"><use href="#i-file"/></svg> openapi.json</a>
+    <a class="btn btn-light" href="{{ url_for('api_client', name='taskflow_client.py') }}" translate="no"><svg class="i"><use href="#i-download"/></svg> taskflow_client.py</a>
+    <a class="btn btn-light" href="{{ url_for('api_client', name='taskflow-client.js') }}" translate="no"><svg class="i"><use href="#i-download"/></svg> taskflow-client.js</a>
+  </div>
+  <pre translate="no">from taskflow_client import TaskFlow
+tf = TaskFlow("{{ api_base[:-7] }}", "tf_…")
+for t in tf.tasks(status="in_progress"):
+    print(t["title"])
+tf.create_task("Call the client", priority="high", due_date="2026-12-24")</pre>
+</section>
 {% endblock %}

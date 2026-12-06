@@ -1,4 +1,4 @@
-"""Version 2: workspaces, invites, files, time tracking, burndown, reminders, notifications, live events,
+"""Version 1.2: workspaces, invites, files, time tracking, burndown, reminders, notifications, live events,
 languages, password reset, two-factor login and the resume builder."""
 
 import io

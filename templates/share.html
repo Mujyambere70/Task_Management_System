@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Share links{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Share links</h1><p class="muted">A read-only link to one task or to a board, for people without an account: a client, a teacher, a friend. Add a note and tags, choose an end date, and stop a link at any time.</p></div>
+  <a class="btn btn-light" href="{{ url_for('qr_page') }}"><svg class="i"><use href="#i-qr"/></svg> QR codes</a>
+</div>
+{% if new_link %}
+<div class="card notice-card"><h2><svg class="i"><use href="#i-link"/></svg> Your new link</h2>
+  <div class="copy-row"><input readonly value="{{ new_link }}" id="newLink" translate="no"><button class="btn btn-light sm" data-copy="#newLink"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div></div>
+{% endif %}
+<div class="grid-2">
+<section class="card flush">
+  <div class="card-head pad"><h2><svg class="i"><use href="#i-share"/></svg> Links of this workspace</h2>
+    {% if tags %}<div class="tag-filter"><a href="{{ url_for('share_links') }}" class="chip {{ 'on' if not tag }}">All</a>{% for t in tags %}<a href="{{ url_for('share_links', tag=t) }}" class="chip {{ 'on' if t == tag }}" translate="no">#{{ t }}</a>{% endfor %}</div>{% endif %}</div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Shared</th><th>Views</th><th></th></tr></thead>
+    <tbody>
+    {% for l in links %}
+    <tr class="{{ 'muted' if l.expired }}"><td>
+      <span class="pill {{ 'st-review' if l.kind == 'board' else 'st-todo' }}">{{ SHARE_KINDS[l.kind] }}</span> <b translate="no">{{ l.title }}</b>{% if l.embed %} <span class="pill st-done">Embed</span>{% endif %}
+      {% if l.note %}<div class="small" translate="no">{{ l.note }}</div>{% endif %}
+      <div class="small muted">{% for t in l.tag_list %}<span translate="no">#{{ t }}</span> {% endfor %}{{ 'by {0}'|tr|replace('{0}', l.by_name or '-') }} · {{ l.created_at|ago }}{% if l.expires_at %} · {{ ('Ended' if l.expired else 'Works until {0}'|tr|replace('{0}', l.expires_at[:10])) }}{% endif %}</div>
+      <div class="copy-row small"><input readonly value="{{ base }}{{ url_for('share_public', token=l.token) }}" id="sl{{ l.id }}" translate="no"><button class="btn btn-light sm" data-copy="#sl{{ l.id }}"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div>
+      {% if l.embed %}<details class="small"><summary>Code to embed</summary><div class="copy-row"><input readonly id="em{{ l.id }}" translate="no" value='&lt;iframe src="{{ base }}{{ url_for('share_embed', token=l.token) }}" width="100%" height="480" style="border:0" loading="lazy" title="TaskFlow board"&gt;&lt;/iframe&gt;'><button class="btn btn-light sm" data-copy="#em{{ l.id }}"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div></details>{% endif %}
+      <details class="small"><summary>Change the note or tags</summary>
+        <form method="post" class="form compact"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="update"><input type="hidden" name="share_id" value="{{ l.id }}">
+          <label>Note<textarea name="note" rows="2" maxlength="500">{{ l.note }}</textarea></label>
+          <label>Tags<input name="tags" value="{{ l.tags|replace(',', ', ') }}" maxlength="120"></label>
+          <button class="btn btn-light sm">Save</button></form></details>
+    </td>
+    <td>{{ l.views }}{% if l.last_view %}<div class="small muted">{{ l.last_view|ago }}</div>{% endif %}</td>
+    <td><form method="post" data-confirm="Stop this link? People who have it cannot open it any more."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="revoke"><input type="hidden" name="share_id" value="{{ l.id }}">
+      <button class="icon-btn sm" title="Stop the link" aria-label="Stop the link"><svg class="i"><use href="#i-trash"/></svg></button></form></td></tr>
+    {% else %}<tr><td colspan="3"><div class="empty small">No share links yet.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+<section class="card">
+  <h2><svg class="i"><use href="#i-plus"/></svg> New link</h2>
+  <form method="post" class="form" id="shareForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="create">
+    <label>Share<select name="kind" data-picks="1">{% for k, n in SHARE_KINDS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('kind') == k }}>{{ n }}</option>{% endfor %}</select></label>
+    <label data-pick="task">Task<select name="task_id">{% for t in tasks %}<option translate="no" value="{{ t.id }}" {{ 'selected' if request.args.get('task')|string == t.id|string }}>{{ t.title }}</option>{% endfor %}</select></label>
+    <label data-pick="board">Board<select name="project_id"><option value="0">The whole workspace</option>{% for p in projects %}<option translate="no" value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+    <label data-pick="board" class="check"><input type="checkbox" name="embed" value="1"> Allow other websites to show this board (embed)</label>
+    <label>Note for the visitor<textarea name="note" rows="3" maxlength="500" placeholder="Here is where we are this week."></textarea></label>
+    <label>Tags<input name="tags" maxlength="120" placeholder="client, weekly"></label>
+    <label>Works for<select name="days"><option value="">Until I stop it</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+    <p class="small muted">Visitors see titles, states, priorities, due dates and first names. Comments, files, time and email addresses are never shown.</p>
+    <div class="form-actions"><button class="btn btn-primary">Make the link</button></div>
+  </form>
+</section>
+</div>
+{% endblock %}

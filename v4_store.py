@@ -1,5 +1,5 @@
 """
-v4_store.py - the data rules added in TaskFlow version 4.
+v4_store.py - the data rules added in TaskFlow 1.4.
 
   board columns     a workspace can have its own board columns ("Backlog", "Testing" ...); every column belongs to one
                     of the four base states, so reports, Gantt and sprints keep working; a column can have a WIP limit
@@ -180,7 +180,8 @@ CREATE INDEX IF NOT EXISTS idx_activity_ws ON activity(workspace_id, id);
 
 BASE_STATES = ("todo", "in_progress", "review", "done")
 FIELD_KINDS = {"text": "Text", "number": "Number", "date": "Date", "select": "Choice", "checkbox": "Yes / no"}
-TRIGGERS = {"task_created": "A task is created", "moved_to": "A task is moved to", "commented": "Somebody comments"}
+TRIGGERS = {"task_created": "A task is created", "moved_to": "A task is moved to", "commented": "Somebody comments",
+            "scheduled": "On a schedule"}                    # (1.4 launch part: launch_store.run_scheduled_rules)
 ACTIONS = {"assign": "Assign it to", "priority": "Set the priority to", "label": "Add the label",
            "status": "Move it to", "due_in": "Set the due date (days from today)", "notify": "Tell"}
 WEBHOOK_EVENTS = {"task_created": "task.created", "task_updated": "task.updated", "status_changed": "task.moved",
@@ -1034,7 +1035,7 @@ class V4Mixin:
                                              "ORDER BY id LIMIT 10", (ago(hours=SYNC_HOURS),))]
         return [self.sync_calendar_sub(i) for i in ids]
 
-    # ================================================================ suggested estimate (version 4)
+    # ================================================================ suggested estimate (version 1.4)
     def _estimate_rows(self, ws):
         with self.db() as con:
             rows = [dict(r) for r in con.execute(
@@ -1096,8 +1097,8 @@ class V4Mixin:
         return self._knn(self._estimate_rows(ws), q, exclude, k, "v4")
 
     def estimate_accuracy(self, ws):
-        """Leave-one-out test on the finished tasks with logged time: how far the suggestion of version 3 (title only)
-        and of version 4 is from the real time. Lower error is better."""
+        """Leave-one-out test on the finished tasks with logged time: how far the suggestion of version 1.3 (title only)
+        and of version 1.4 is from the real time. Lower error is better."""
         rows = self._estimate_rows(ws)
         real = [r for r in rows if r["logged"]]
         res = {"v3": [], "v4": []}

@@ -1,5 +1,5 @@
 """
-planning_views.py - pages of TaskFlow 3 for the members of a workspace.
+planning_views.py - pages of TaskFlow 1.3 for the members of a workspace.
 
     /sprints, /sprints/<id>        sprints, sprint burndown, velocity
     /gantt                         Gantt chart with dependencies

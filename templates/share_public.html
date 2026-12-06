@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% if s %}{{ s.title }} · {% endif %}{{ CFG.site_name }}</title>
+<link rel="icon" href="{{ asset('img/favicon.png') }}">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+</head>
+<body class="public shared {{ 'embedded' if embed }}">
+{% include "_icons.html" %}
+{% if not embed %}
+<header class="pub-bar">
+  <a class="brand" href="{{ url_for('dashboard') if user else url_for('login') }}"><img src="{{ url_for('brand_logo') }}" alt="" width="30" height="30"><span translate="no">{{ CFG.site_name }}</span></a>
+  <div class="pub-right">{% include "_lang.html" %}</div>
+</header>
+{% endif %}
+<main class="shared-main">
+{% if missing %}
+  <div class="card empty-card"><h1>This link does not work</h1><p class="muted">It was stopped by the team, it is too old, or the address is not complete.</p></div>
+{% else %}
+  <div class="shared-head">
+    <div><div class="small muted"><span translate="no">{{ s.workspace }}</span> · {{ 'Shared board' if s.kind == 'board' else 'Shared task' }}</div>
+      <h1 translate="no">{{ s.title }}</h1></div>
+    {% if s.kind == 'board' %}<span class="pill st-todo">{{ '{0} tasks'|tr|replace('{0}', s.tasks|length) }}</span>{% endif %}
+  </div>
+  {% if s.note %}<div class="card shared-note"><svg class="i"><use href="#i-info"/></svg> <span translate="no">{{ s.note }}</span></div>{% endif %}
+  {% if s.kind == 'task' %}
+  <section class="card">
+    <div class="shared-facts">
+      <span class="pill st-{{ s.task.status }}">{{ STATUS_NAMES[s.task.status] }}</span>
+      <span class="pill pr-{{ s.task.priority }}">{{ PRIORITY_NAMES[s.task.priority] }}</span>
+      {% if s.task.due_date %}<span><svg class="i"><use href="#i-calendar"/></svg> {{ s.task.due_date|nice_date }}</span>{% endif %}
+      {% if s.task.assignee %}<span><svg class="i"><use href="#i-users"/></svg> <span translate="no">{{ s.task.assignee }}</span></span>{% endif %}
+    </div>
+    {% if s.task.description %}<div class="shared-text" translate="no">{{ s.task.description }}</div>{% endif %}
+    {% if s.checklist %}<h2>Checklist</h2><ul class="shared-check">{% for c in s.checklist %}<li class="{{ 'done' if c.done }}"><svg class="i"><use href="#i-{{ 'tick' if c.done else 'stop' }}"/></svg> <span translate="no">{{ c.title }}</span></li>{% endfor %}</ul>{% endif %}
+    <p class="small muted">{{ 'Last change {0}'|tr|replace('{0}', s.task.updated_at|ago) }}</p>
+  </section>
+  {% else %}
+  <div class="shared-board">
+    {% for key, name, items in columns %}
+    <section class="shared-col"><h2><span class="dot st-{{ key }}"></span>{{ name }} <span class="muted">{{ items|length }}</span></h2>
+      {% for t in items %}<div class="shared-card"><b translate="no">{{ t.title }}</b>
+        <div class="small muted"><span class="pill pr-{{ t.priority }}">{{ PRIORITY_NAMES[t.priority] }}</span>{% if t.due_date %} · {{ t.due_date|nice_date }}{% endif %}{% if t.assignee %} · <span translate="no">{{ t.assignee }}</span>{% endif %}</div></div>
+      {% else %}<div class="small muted empty">-</div>{% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endif %}
+  <p class="shared-foot small muted">Read only · <a href="{{ url_for('login') }}" target="_top" translate="no">{{ CFG.site_name }}</a></p>
+</main>
+</body>
+</html>

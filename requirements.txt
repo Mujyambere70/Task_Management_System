@@ -8,3 +8,4 @@ cryptography>=42.0        # Web Push: VAPID keys and message encryption
 reportlab>=4.0            # resume PDF made on the server
 arabic-reshaper>=3.0      # Arabic letters joined correctly in the PDF
 python-bidi>=0.4          # right-to-left order for Arabic in the PDF
+segno>=1.6                # dynamic QR codes as SVG and PNG (pure Python)

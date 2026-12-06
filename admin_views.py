@@ -1,7 +1,7 @@
 """
-admin_views.py - the back office of the site administrator in TaskFlow 3.
+admin_views.py - the back office of the site administrator in TaskFlow 1.3.
 
-    /admin                     overview, services, data viewer, maintenance (version 2, still here)
+    /admin                     overview, services, data viewer, maintenance (version 1.2, still here)
     /admin/settings            the 17 site settings and the logo
     /admin/users               every account: add, open, change everything, delete
     /admin/users/<id>          one account

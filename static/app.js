@@ -68,7 +68,7 @@
   }));
 
 
-  // ----- version 3: installable app, Web Push, suggested estimate, email change
+  // ----- version 1.3: installable app, Web Push, suggested estimate, email change
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
   }
@@ -79,6 +79,39 @@
   };
   const pushOn = document.getElementById('pushOn'), pushOff = document.getElementById('pushOff');
   const pushState = document.getElementById('pushState');
+  // ----- 1.4 launch part: board moves made without internet wait in this browser and are sent when it is back
+  const offlineQueue = {
+    key: 'tf-offline-moves',
+    read() { try { return JSON.parse(localStorage.getItem(this.key) || '[]'); } catch (e) { return []; } },
+    write(list) { try { localStorage.setItem(this.key, JSON.stringify(list)); } catch (e) { /* private mode */ } },
+    add(change) { const list = this.read().filter(c => c.task !== change.task); list.push(change); this.write(list); this.badge(); },
+    badge() {
+      const n = this.read().length, el = document.getElementById('offlineBadge');
+      if (el) { el.hidden = !n; el.textContent = n ? t('Changes waiting for the internet: {0}').replace('{0}', n) : ''; }
+    },
+    async send() {
+      const list = this.read();
+      if (!list.length || !navigator.onLine) return;
+      const token = (document.querySelector('meta[name=csrf-token]') || {}).content;
+      try {
+        const r = await fetch('/api/board/sync', { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify({ changes: list }) });
+        if (!r.ok) return;
+        const data = await r.json();
+        this.write([]);
+        this.badge();
+        const saved = data.results.filter(x => x.result === 'saved').length;
+        const conflicts = data.results.filter(x => x.result === 'conflict');
+        if (saved) toast('✓ ' + t('Moves made offline were saved: {0}.').replace('{0}', saved), 'success');
+        conflicts.forEach(c => toast((c.title ? c.title + ': ' : '') + c.message, 'error'));
+        if (document.getElementById('board')) setTimeout(() => location.reload(), 900);
+      } catch (e) { /* still offline: try at the next "online" event */ }
+    }
+  };
+  window.addEventListener('online', () => offlineQueue.send());
+  offlineQueue.badge();
+  offlineQueue.send();
+
   const postJson = (url, data) => fetch(url, { method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf || TF.csrf }, body: JSON.stringify(data) });
   async function pushRefresh() {
@@ -306,6 +339,12 @@
         if (!r.ok || !data.ok) throw new Error(data.error || t('Could not move the task.'));
         toast('✓ ' + data.label, 'success');
       } catch (err) {
+        if (!navigator.onLine || err instanceof TypeError) {      // 1.4: no internet - keep the move and send it later
+          offlineQueue.add({ task: +card.dataset.id, status, at: new Date().toISOString() });
+          card.classList.add('queued');
+          toast(t('Saved on this device. It will be sent when you are online again.'), 'success');
+          return;
+        }
         oldBody.insertBefore(card, oldBody.querySelector('.col-empty'));
         updateCounts();
         toast(err.message || t('Could not move the task.'), 'error');

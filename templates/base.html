@@ -10,7 +10,7 @@
 <meta name="theme-color" content="{{ CFG.accent }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
 {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" data-theme="{{ theme }}" style="--primary: {{ CFG.accent }}; --primary-d: color-mix(in srgb, {{ CFG.accent }} 85%, #000); --primary-l: color-mix(in srgb, {{ CFG.accent }} 9%, #fff)" {% if user %}data-live="{{ url_for('api_events') }}" data-ws="{{ '1' if config.WEBSOCKETS else '0' }}" data-me="{{ user.id }}"{% endif %}>
@@ -52,9 +52,10 @@
       <a href="{{ url_for('labels') }}" class="{{ 'on' if ep == 'labels' }}"><svg class="i"><use href="#i-tag"/></svg> Labels</a>
       <a href="{{ url_for('templates_page') }}" class="{{ 'on' if ep == 'templates_page' }}"><svg class="i"><use href="#i-copy"/></svg> Templates</a>
       <a href="{{ url_for('reports') }}" class="{{ 'on' if ep == 'reports' }}"><svg class="i"><use href="#i-chart"/></svg> Reports</a>
+      <a href="{{ url_for('share_links') }}" class="{{ 'on' if ep in ('share_links', 'qr_page') }}"><svg class="i"><use href="#i-share"/></svg> Share and QR</a>
       <a href="{{ url_for('team') }}" class="{{ 'on' if ep == 'team' }}"><svg class="i"><use href="#i-users"/></svg> Team</a>
       {% if user.role == 'admin' %}<a href="{{ url_for('workspace_settings') }}" class="{{ 'on' if ep == 'workspace_settings' }}"><svg class="i"><use href="#i-settings"/></svg> Workspace settings</a>
-      <a href="{{ url_for('workspace_tools', section='board') }}" class="{{ 'on' if ep == 'workspace_tools' }}"><svg class="i"><use href="#i-bolt"/></svg> Workspace tools</a>{% endif %}
+      <a href="{{ url_for('workspace_tools', section='board') }}" class="{{ 'on' if ep in ('workspace_tools', 'workspace_directory') }}"><svg class="i"><use href="#i-bolt"/></svg> Workspace tools</a>{% endif %}
       <a href="{{ url_for('trash') }}" class="{{ 'on' if ep == 'trash' }}"><svg class="i"><use href="#i-trash"/></svg> Trash</a>
       {% if user.site_admin %}<a href="{{ url_for('admin_panel') }}" class="{{ 'on' if ep.startswith('admin_') }}"><svg class="i"><use href="#i-database"/></svg> Site admin</a>{% endif %}
     </nav>
@@ -144,6 +145,8 @@
   <a href="{{ url_for('calendar_import') }}">Calendar import</a>
   <a href="{{ url_for('estimate_report') }}">Estimate accuracy</a>
   <a href="{{ url_for('developer') }}">API keys</a>
+  <a href="{{ url_for('qr_page') }}">QR codes</a>
+  <a href="{{ url_for('calendar_import') }}#push">Due dates in my calendar</a>
   <a href="{{ url_for('profile') }}">My profile</a>
   <a href="{{ url_for('install') }}">Install the app</a>
   <a href="{{ url_for('translate_suggest') }}">Suggest a translation</a>
@@ -152,6 +155,9 @@
 <script>window.TF = {{ {'lang': lang, 'csrf': csrf_token, 'now': server_now, 'strings': {
   'Saving…': 'Saving…'|tr, 'Saved': 'Saved'|tr, 'Not saved:': 'Not saved:'|tr, 'Copied!': 'Copied!'|tr,
   'Refresh': 'Refresh'|tr, 'Could not move the task.': 'Could not move the task.'|tr,
+  'Saved on this device. It will be sent when you are online again.': 'Saved on this device. It will be sent when you are online again.'|tr,
+  'Changes waiting for the internet: {0}': 'Changes waiting for the internet: {0}'|tr,
+  'Moves made offline were saved: {0}.': 'Moves made offline were saved: {0}.'|tr,
   'Network problem. Please try again.': 'Network problem. Please try again.'|tr,
   'This task was changed by someone else.': 'This task was changed by someone else.'|tr,
   'Uploading…': 'Uploading…'|tr, 'Looking for similar tasks…': 'Looking for similar tasks…'|tr, 'Are you sure?': 'Are you sure?'|tr, 'Cancel': 'Cancel'|tr, 'Confirm': 'Confirm'|tr,
@@ -160,8 +166,9 @@
   'This browser cannot show notifications.': 'This browser cannot show notifications.'|tr,
   'You blocked notifications for this site in the browser.': 'You blocked notifications for this site in the browser.'|tr,
   'Theme: like the device': 'Theme: like the device'|tr, 'Theme: light': 'Theme: light'|tr, 'Theme: dark': 'Theme: dark'|tr}}|tojson }};</script>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
-<script src="{{ url_for('static', filename='v4.js') }}"></script>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('v4.js') }}"></script>
+<script src="{{ asset('launch.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,4 +1,4 @@
-"""Tests of TaskFlow 4: board columns and WIP limits, custom fields, automations, saved views, templates, REST API and
+"""Tests of TaskFlow 1.4: board columns and WIP limits, custom fields, automations, saved views, templates, REST API and
 keys, webhooks and outbox retries, weekly digest, calendar import, better estimate, S3 storage, translation
 suggestions, sign-in limits, single sign-on, security headers, compression, dark mode, live bus, offline page."""
 
@@ -569,7 +569,7 @@ class TestEstimate(V4):
         self.assertGreater(acc["tasks"], 0)
         self.assertIn("error", acc["v4"])
         html = self.html("/reports/estimates")
-        self.assertIn("Version 4", html)
+        self.assertIn("Version 1.4", html)
 
     def test_estimate_api_uses_new_inputs(self):
         r = self.c.get("/api/estimate?title=Deploy+to+Fly.io&assignee=1&priority=high&label=3").get_json()
@@ -903,7 +903,7 @@ class TestUpgradeFromVersion3(unittest.TestCase):
 
 class TestDemoData(V4):
     def test_v4_demo_items(self):
-        self.assertEqual(len(self.store.automations(self.ws)), 3)
+        self.assertEqual(len(self.store.automations(self.ws)), 5)          # 3 + 2 of the launch part of 1.4
         self.assertGreaterEqual(len(self.store.templates(self.ws)), 2)
         self.assertEqual(len(self.store.fields(self.ws)), 3)
         self.assertEqual(len(self.store.saved_views(self.me, self.ws)), 2)

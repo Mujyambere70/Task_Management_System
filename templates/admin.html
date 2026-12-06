@@ -98,7 +98,7 @@
       <a class="btn btn-light sm" href="{{ url_for('admin_backup') }}"><svg class="i"><use href="#i-download"/></svg> Download backup</a>
     </div>
     <div class="danger-item red">
-      <div><b class="red">Restore a backup</b><p class="muted small">Replaces ALL data with the data in a backup file made by TaskFlow (version 2 or 3). Everybody is signed out.</p></div>
+      <div><b class="red">Restore a backup</b><p class="muted small">Replaces ALL data with the data in a backup file made by TaskFlow (version 1.2 or 1.3). Everybody is signed out.</p></div>
       <form method="post" action="{{ url_for('admin_restore') }}" enctype="multipart/form-data" data-confirm="This replaces all data. Are you sure?">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="file" name="file" accept=".gz,.json,application/gzip,application/json" required aria-label="Backup file">

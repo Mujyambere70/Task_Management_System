@@ -18,7 +18,7 @@
 </section>
 <section class="card">
   <h2><svg class="i"><use href="#i-repeat"/></svg> Follow a calendar</h2>
-  <p class="muted small">Paste the secret iCal address of a calendar (Google: Settings → the calendar → “Secret address in iCal format”; Outlook: Share → Publish → ICS). TaskFlow reads it every 6 hours.</p>
+  <p class="muted small"><span>Paste the secret iCal address of a calendar (Google: Settings → the calendar → “Secret address in iCal format”; Outlook: Share → Publish → ICS).</span> <span>{{ 'TaskFlow reads it every {0} hours, or at once with “Read now”.'|tr|replace('{0}', hours) }}</span></p>
   <form method="post" class="form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="follow">
     <label>Name<input name="name" maxlength="60" placeholder="Team holidays"></label>
@@ -41,6 +41,20 @@
       </td></tr>
     {% else %}<tr><td colspan="4"><div class="empty small">You do not follow a calendar yet.</div></td></tr>{% endfor %}
     </tbody></table></div>
+</section>
+<section class="card" id="push">
+  <h2><svg class="i"><use href="#i-calendar"/></svg> Write my due dates into my calendar</h2>
+  <p class="muted small">After you agree on the page of Google or Microsoft, TaskFlow writes every open task that is assigned to you and has a due date into your calendar as an all-day event, every hour. A changed task changes its event; a finished or deleted task removes it. TaskFlow can only touch the events it made.</p>
+  {% for c in cal_links %}
+  <div class="push-row"><div><b translate="no">{{ c.name }}</b><div class="small muted">{{ '{0} events'|tr|replace('{0}', c.events) }} · {{ ('Last sent {0}'|tr|replace('{0}', c.last_push|ago)) if c.last_push else 'Not sent yet' }}{% if c.last_status %} · <span class="{{ 'red' if c.last_status.startswith('failed') }}">{{ c.last_status }}</span>{% endif %}</div></div>
+    <div class="nowrap"><form method="post" class="inline" action="{{ url_for('calendar_push', provider=c.provider) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-light sm">Send now</button></form>
+    <form method="post" class="inline" action="{{ url_for('calendar_disconnect', provider=c.provider) }}" data-confirm="Stop writing into this calendar?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-light sm">Disconnect</button></form></div></div>
+  {% endfor %}
+  <div class="btn-row">
+  {% for a in cal_apis if a.id not in cal_links|map(attribute='provider')|list %}
+    <a class="btn btn-primary" href="{{ url_for('calendar_connect', provider=a.id) }}"><svg class="i"><use href="#i-link"/></svg> {{ 'Connect {0}'|tr|replace('{0}', a.name) }}</a>
+  {% else %}{% if not cal_links %}<p class="small muted">The server administrator has not set the Google or Microsoft keys yet (GOOGLE_CLIENT_ID / MICROSOFT_CLIENT_ID).</p>{% endif %}{% endfor %}
+  </div>
 </section>
 {% if feed %}
 <section class="card">

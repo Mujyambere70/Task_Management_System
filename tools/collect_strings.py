@@ -82,13 +82,27 @@ pages += ["/sprints", "/sprints/1", "/sprints/2", "/sprints/2?metric=hours", "/g
           "/search?q=zzzz", "/search?q=a", "/trash", "/admin/site", "/admin/users", "/admin/users/1", "/admin/users/2",
           "/admin/workspaces", "/admin/workspaces/1", "/admin/resumes", "/admin/translations", "/admin/outbox",
           "/admin/outbox?channel=email", "/admin/audit", "/tasks?label=1", "/board?sprint=2",
-          # version 4
+          # version 1.4
           "/workspace/tools/board", "/workspace/tools/fields", "/workspace/tools/automations", "/workspace/tools/webhooks",
           "/templates", "/templates?edit=1", "/tasks/new?template=1", "/developer", "/calendar/import", "/reports/estimates",
           "/translate/suggest", "/translate/suggest?english=New+task", "/admin/suggestions", "/admin/system",
           "/admin/outbox?channel=webhook", "/install", "/offline", "/tasks?priority=urgent&sort=due"]
+# 1.4 launch part: some data first, so the new pages show their lists
+_ws0 = ws[0]["id"]
+_sid, _tok = store.create_share(1, _ws0, "board", 0, "Note", "client", embed=True)
+store.create_share(1, _ws0, "task", tasks[0]["id"], "", "weekly", days=7)
+store.create_qr(1, _ws0, "Office wall", "board", "0")
+store.create_qr(1, _ws0, "Menu", "url", "https://example.com/menu")
+store.create_scim_key(1, _ws0)
+store.save_automation(1, _ws0, {"name": "Overdue up", "trigger_kind": "scheduled", "schedule": "mon",
+                                "cond_field": ["overdue", "priority"], "cond_value": ["", "low"],
+                                "action_kind": ["priority", "notify"], "action_value": ["urgent", "1"]})
+pages += ["/share", "/share?tag=client", "/qr", "/workspace/directory", "/admin/report", "/s/" + _tok,
+          "/embed/" + _tok, "/s/missing"]
 for url in pages:
     admin.get(url)
+guest.get("/s/" + _tok)
+guest.get("/s/missing")
 admin.post("/tasks/" + str(tasks[0]["id"]) + "/timer", data={"csrf_token": "x" * 32})
 admin.get("/")
 member = client("anna@taskflow.demo")
@@ -146,6 +160,13 @@ import v4_store  # noqa: E402
 for d in (v4_store.TRIGGERS, v4_store.ACTIONS, v4_store.FIELD_KINDS):
     for v in d.values():
         record(v)
+import launch_store  # noqa: E402
+for d in (launch_store.CONDITIONS, launch_store.SCHEDULES, launch_store.QR_KINDS, launch_store.SHARE_KINDS):
+    for v in d.values():
+        record(v)
+for text in ("Changes waiting for the internet: {0}", "Moves made offline were saved: {0}.",
+             "Saved on this device. It will be sent when you are online again."):
+    record(text)
 for text in ("Theme: like the device", "Theme: light", "Theme: dark", "Overdue", "Due in the next 7 days",
              "Hello {0},", "Your tasks for this week:", "Sign in with {0}"):
     record(text)

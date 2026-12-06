@@ -1,5 +1,5 @@
 """
-integrations.py - TaskFlow talking to other programs (version 3).
+integrations.py - TaskFlow talking to other programs (version 1.3).
 
   * outbox: every email, Slack and Telegram message the site writes is kept with its status
   * Slack (incoming webhook) and Telegram (bot) messages of a workspace: new or reassigned task,

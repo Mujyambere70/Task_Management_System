@@ -1,4 +1,4 @@
-"""Core features from version 1, now inside workspaces: sign-in, tasks, board, permissions, admin, projects."""
+"""Core features from version 1.1, now inside workspaces: sign-in, tasks, board, permissions, admin, projects."""
 
 import unittest
 from datetime import date, timedelta
@@ -77,7 +77,7 @@ class TestTasks(Base):
         self.ws = self.first_ws()
 
     def new_task(self, **kw):
-        form = {"title": "Write the release notes", "description": "For version 2", "priority": "high",
+        form = {"title": "Write the release notes", "description": "For version 1.2", "priority": "high",
                 "status": "todo", "assignee_id": str(self.uid("anna@taskflow.demo")), "due_date": TOMORROW}
         form.update(kw)
         r = self.post("/tasks/new", form)
