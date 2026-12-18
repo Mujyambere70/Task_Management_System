@@ -5,33 +5,34 @@
 {% set current = (projects|selectattr('id', 'equalto', args.get('project')|int)|first) if args.get('project') else None %}
 <div class="page-head">
   <div>
-    <h1>{% if current %}<i class="dot big" style="background:{{ current.color }}"></i><span translate="no">{{ current.name }}</span>{% else %}Team board{% endif %}</h1>
+    <h1>{% if current %}<i class="dot big" data-tf-css="background:{{ current.color }}"></i><span translate="no">{{ current.name }}</span>{% else %}Team board{% endif %}</h1>
     <p class="muted">{% if current %}<span translate="no">{{ current.description }}</span>{% else %}Drag cards between columns to change their status. Changes of your teammates appear here live.{% endif %}</p>
     <span id="offlineBadge" class="pill st-review" hidden role="status"></span>
   </div>
   <a class="btn btn-primary" href="{{ url_for('task_new', project=args.get('project', '')) }}"><svg class="i"><use href="#i-plus"/></svg> New task</a>
 </div>
 
+{% include "v5_board.html" %}
 <form class="filters" method="get">
   <input type="search" name="q" value="{{ args.get('q', '') }}" placeholder="Filter cards…">
-  <select name="project" onchange="this.form.submit()">
+  <select aria-label="Project" name="project" data-submit>
     <option value="">All projects</option>
     {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if args.get('project') == p.id|string }}>{{ p.name }}</option>{% endfor %}
   </select>
-  <select name="assignee" onchange="this.form.submit()">
+  <select aria-label="Assignee" name="assignee" data-submit>
     <option value="">Everyone</option>
     <option value="{{ user.id }}" {{ 'selected' if args.get('assignee') == user.id|string }}>Only my tasks</option>
     {% for u in users if u.id != user.id %}<option value="{{ u.id }}" {{ 'selected' if args.get('assignee') == u.id|string }}>{{ u.name }}</option>{% endfor %}
   </select>
-  <select name="priority" onchange="this.form.submit()">
+  <select aria-label="Priority" name="priority" data-submit>
     <option value="">Any priority</option>
     {% for k, n in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if args.get('priority') == k }}>{{ n }}</option>{% endfor %}
   </select>
-  {% if labels %}<select name="label" onchange="this.form.submit()">
+  {% if labels %}<select aria-label="Label" name="label" data-submit>
     <option value="">Any label</option>
     {% for lb in labels %}<option value="{{ lb.id }}" {{ 'selected' if args.get('label') == lb.id|string }}>{{ lb.name }}</option>{% endfor %}
   </select>{% endif %}
-  {% if sprints %}<select name="sprint" onchange="this.form.submit()">
+  {% if sprints %}<select aria-label="Sprint" name="sprint" data-submit>
     <option value="">Any sprint</option>
     <option value="none" {{ 'selected' if args.get('sprint') == 'none' }}>Backlog (no sprint)</option>
     {% for sp in sprints %}<option value="{{ sp.id }}" {{ 'selected' if args.get('sprint') == sp.id|string }}>{{ sp.name }}</option>{% endfor %}
@@ -41,13 +42,13 @@
 </form>
 
 {% with page = 'board' %}{% include "_save_view.html" %}{% endwith %}
-<div class="board{{ ' many' if custom|length > 4 }}" id="board" data-live-board="1"{% if custom|length > 4 %} style="--cols: {{ custom|length }}"{% endif %}>
+<div class="board{{ ' many' if custom|length > 4 }}" id="board" data-live-board="1"{% if custom|length > 4 %} data-tf-css="--cols: {{ custom|length }}"{% endif %}>
   {% if custom %}{% set cols = custom %}{% else %}{% set cols = [] %}{% for key, name in STATUSES %}{% set _ = cols.append({'id': '', 'name': name, 'base_status': key, 'wip_limit': 0}) %}{% endfor %}{% endif %}
   {% for c in cols %}
   {% set cards = placed[c.id] if custom else columns[c.base_status] %}
   {% set full = c.wip_limit and cards|length >= c.wip_limit %}
   <section class="col{{ ' full' if full }}" data-status="{{ c.base_status }}" data-column="{{ c.id }}" data-wip="{{ c.wip_limit }}">
-    <div class="col-head"><i class="lg-{{ c.base_status }}"></i><h3>{{ c.name }}</h3>
+    <div class="col-head"><i class="lg-{{ c.base_status }}"></i><h3 {% if custom %}translate="no"{% endif %}>{{ c.name }}</h3>
       <span class="count{{ ' wip' if c.wip_limit }}" {% if c.wip_limit %}title="WIP limit"{% endif %}>{{ cards|length }}{% if c.wip_limit %} / {{ c.wip_limit }}{% endif %}</span>
       <a class="icon-btn sm" href="{{ url_for('task_new', status=c.base_status, project=args.get('project', '')) }}" title="Add task"><svg class="i"><use href="#i-plus"/></svg></a></div>
     <div class="col-body">
@@ -56,7 +57,7 @@
         <div class="kcard-top">{{ m.priority_pill(t.priority) }}{% if not current %}{{ m.project_tag(t) }}{% endif %}</div>
         <a href="{{ url_for('task_detail', task_id=t.id) }}" class="kcard-title" translate="no">{{ t.title }}</a>
         {% if t.description %}<p class="kcard-desc" translate="no">{{ t.description|truncate(80) }}</p>{% endif %}
-        {% if (tlabels or {}).get(t.id) %}<div class="kcard-labels">{% for lb in (tlabels or {}).get(t.id, []) %}<span class="label-chip sm" style="--c: {{ lb.color }}" translate="no">{{ lb.name }}</span>{% endfor %}</div>{% endif %}
+        {% if (tlabels or {}).get(t.id) %}<div class="kcard-labels">{% for lb in (tlabels or {}).get(t.id, []) %}<span class="label-chip sm" data-tf-css="--c: {{ lb.color }}" translate="no">{{ lb.name }}</span>{% endfor %}</div>{% endif %}
         <div class="kcard-foot">
           {{ m.due(t) }}
           <span class="right">{{ m.checklist(t) }}{% if t.file_count %}<span class="cc" title="Files"><svg class="i"><use href="#i-clip"/></svg>{{ t.file_count }}</span>{% endif %}{% if t.comment_count %}<span class="cc"><svg class="i"><use href="#i-chat"/></svg>{{ t.comment_count }}</span>{% endif %}

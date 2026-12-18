@@ -316,6 +316,7 @@ def register(app, store, login_required, admin_required, site_admin_required, ba
     def offline():
         return render_template("offline.html")
 
+    @app.route("/status")
     @app.route("/healthz")
     def healthz():
         try:

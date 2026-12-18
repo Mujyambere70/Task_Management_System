@@ -6,7 +6,7 @@
 </div>
 <section class="card settings-form">
   <form method="get" class="inline-form mb">
-    <label>Language <select name="lang" onchange="this.form.submit()" translate="no">{% for k, v in langs.items() %}<option value="{{ k }}" {{ 'selected' if s_lang == k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Language <select name="lang" data-submit translate="no">{% for k, v in langs.items() %}<option value="{{ k }}" {{ 'selected' if s_lang == k }}>{{ v }}</option>{% endfor %}</select></label>
     <input name="english" value="{{ english }}" placeholder="English text from the page" aria-label="English text" translate="no">
     <button class="btn btn-light sm">Show the words used now</button>
   </form>

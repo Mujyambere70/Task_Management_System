@@ -58,7 +58,7 @@
   {% for t, n in counts.items() %}<a href="{{ url_for('admin_panel', tab='data', table=t) }}" class="{{ 'on' if t == table }}">{{ t }}<em>{{ n }}</em></a>{% endfor %}
 </div>
 <div class="card flush">
-  <div class="card-head" style="padding:14px 16px;margin:0">
+  <div class="card-head" data-tf-css="padding:14px 16px;margin:0">
     <h2><span translate="no">{{ table }}</span> <small class="muted">· {{ 'Rows shown:'|tr }} {{ rows|length }} / {{ total }} · {{ 'secret columns are hidden'|tr }}</small></h2>
     <a class="btn btn-light sm" href="{{ url_for('admin_table_csv', table=table) }}"><svg class="i"><use href="#i-download"/></svg> CSV</a>
   </div>
@@ -72,7 +72,7 @@
     </table>
   </div>
 </div>
-<p class="muted small" style="margin-top:10px">Read-only view. To add, edit or delete records use the normal pages (tasks, projects, team) — they check the rules and write everything to the activity log.</p>
+<p class="muted small" data-tf-css="margin-top:10px">Read-only view. To add, edit or delete records use the normal pages (tasks, projects, team) — they check the rules and write everything to the activity log.</p>
 
 {% else %}
 <section class="card">
@@ -89,7 +89,7 @@
       <div><b>Clear the activity log</b><p class="muted small">Remove old activity entries in all workspaces. Tasks and comments are not changed.</p></div>
       <form method="post" action="{{ url_for('admin_maintenance') }}" data-confirm="Remove these activity entries?">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="clear_activity">
-        <select name="days"><option value="30">Older than 30 days</option><option value="7">Older than 7 days</option><option value="0">Everything</option></select>
+        <select aria-label="Days" name="days"><option value="30">Older than 30 days</option><option value="7">Older than 7 days</option><option value="0">Everything</option></select>
         <button class="btn btn-light sm">Clear log</button>
       </form>
     </div>

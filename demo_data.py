@@ -10,8 +10,9 @@ from datetime import date, datetime, timedelta
 
 from core import TaskError
 
-PASSWORD_ADMIN = "Admin@1234"
-PASSWORD_USER = "Demo@1234"
+# These public demo logins are shown on the sample sign-in page.
+PASSWORD_ADMIN = "Admin@1234"  # nosec B105
+PASSWORD_USER = "Demo@1234"  # nosec B105
 
 # name, email, password, job title, language of the interface (all teammates are fictional)
 USERS = [
@@ -193,7 +194,7 @@ def _wireframe_png():
 
 
 def load_demo(store):
-    rnd = random.Random(14)
+    rnd = random.Random(14)  # nosec B311
     today = date.today()
     try:
         user_ids = [store.create_user(n, e, p, job_title=j, lang=lang) for n, e, p, j, lang in USERS]

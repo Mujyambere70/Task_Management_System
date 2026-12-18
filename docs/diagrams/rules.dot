@@ -1,0 +1,28 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+rankdir=LR
+users [label="users",fillcolor="#EFF4FD"];
+workspaces [label="workspaces",fillcolor="#EFF4FD"];
+automations [label="automations",fillcolor="#EFF4FD"];
+custom_fields [label="custom_fields",fillcolor="#EFF4FD"];
+field_values [label="field_values",fillcolor="#EFF4FD"];
+board_columns [label="board_columns",fillcolor="#EFF4FD"];
+tasks [label="tasks",fillcolor="#DCF5ED"];
+webhooks [label="webhooks",fillcolor="#EFF4FD"];
+share_links [label="share_links",fillcolor="#EFF4FD"];
+qr_codes [label="qr_codes",fillcolor="#EFF4FD"];
+saved_views [label="saved_views",fillcolor="#EFF4FD"];
+automations -> workspaces [label="workspace_id"];
+custom_fields -> workspaces [label="workspace_id"];
+field_values -> custom_fields [label="field_id"];
+field_values -> tasks [label="task_id"];
+board_columns -> workspaces [label="workspace_id"];
+tasks -> users [label="created_by"];
+tasks -> users [label="assignee_id"];
+webhooks -> workspaces [label="workspace_id"];
+share_links -> workspaces [label="workspace_id"];
+qr_codes -> workspaces [label="workspace_id"];
+saved_views -> users [label="user_id"];
+}

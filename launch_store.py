@@ -123,12 +123,12 @@ SHARE_KINDS = {"task": "Task", "board": "Board"}
 QR_KINDS = {"board": "Board", "task": "Task", "share": "Share link", "join": "Invite link", "url": "Web address"}
 CALENDAR_APIS = {
     "google": {"name": "Google Calendar", "env": "GOOGLE",
-               "auth": "https://accounts.google.com/o/oauth2/v2/auth", "token": "https://oauth2.googleapis.com/token",
+               "auth": "https://accounts.google.com/o/oauth2/v2/auth", "exchange_url": "https://oauth2.googleapis.com/token",
                "scope": "https://www.googleapis.com/auth/calendar.events",
                "events": "https://www.googleapis.com/calendar/v3/calendars/primary/events"},
     "microsoft": {"name": "Outlook", "env": "MICROSOFT",
                   "auth": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize",
-                  "token": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
+                  "exchange_url": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
                   "scope": "offline_access Calendars.ReadWrite",
                   "events": "https://graph.microsoft.com/v1.0/me/events"},
 }
@@ -780,10 +780,14 @@ class LaunchMixin:
                 out.append({"task": tid, "result": "error", "message": "Wrong change."})
                 continue
             with self.db() as con:
-                t = con.execute("SELECT status, updated_at, title FROM tasks WHERE id = ? AND workspace_id = ? AND "
+                t = con.execute("SELECT status, updated_at, title, created_by, assignee_id FROM tasks WHERE id = ? AND workspace_id = ? AND "
                                 "deleted_at IS NULL", (tid, ws)).fetchone()
             if not t:
                 out.append({"task": tid, "result": "error", "message": "Task not found."})
+                continue
+            actor = {"id":user_id,"role":self.member_role(ws,user_id)}
+            if not self.can_edit(actor,t):
+                out.append({"task":tid,"result":"error","message":"You can only move tasks you created or that are assigned to you."})
                 continue
             if t["status"] == status:
                 out.append({"task": tid, "result": "same", "status": status})
@@ -828,7 +832,7 @@ class LaunchMixin:
             return None
         tenant = self.env.get("MICROSOFT_TENANT", "common") or "common"
         return dict(p, id=provider, client_id=cid, client_secret=secret, auth=p["auth"].replace("{tenant}", tenant),
-                    token=p["token"].replace("{tenant}", tenant))
+                    token=p["exchange_url"].replace("{tenant}", tenant))
 
     def calendar_apis(self):
         return [c for c in (self.calendar_api(n) for n in CALENDAR_APIS) if c]

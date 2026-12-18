@@ -791,7 +791,7 @@ class TestSecurityAndSpeed(V4):
     def test_healthz(self):
         r = self.app.test_client().get("/healthz")
         self.assertEqual(r.get_json()["database"], "ok")
-        self.assertEqual(r.get_json()["version"], "1.4")
+        self.assertEqual(r.get_json()["version"], "1.5")
 
     def test_theme(self):
         self.post("/settings/theme", {"theme": "dark"})
@@ -801,7 +801,8 @@ class TestSecurityAndSpeed(V4):
     def test_offline_and_install_pages(self):
         self.assertIn("You are offline", self.app.test_client().get("/offline").get_data(as_text=True))
         self.assertIn("Add to Home Screen", self.app.test_client().get("/install").get_data(as_text=True))
-        sw = self.c.get("/sw.js").get_data(as_text=True)
+        with self.c.get("/sw.js") as response:
+            sw = response.get_data(as_text=True)
         self.assertIn("caches.match(OFFLINE)", sw)
 
     def test_palette_and_shortcuts_on_page(self):

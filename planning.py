@@ -18,7 +18,8 @@ import re
 from collections import Counter
 from datetime import date, datetime, timedelta
 
-from core import TaskError, count_case, now
+from db import identifiers, in_list
+from core import TaskError, now
 
 REPEATS = {"": "Does not repeat", "daily": "Every day", "weekly": "Every week", "biweekly": "Every 2 weeks",
            "monthly": "Every month"}
@@ -103,9 +104,9 @@ class PlanningMixin:
             return {}
         out = {i: [] for i in ids}
         with self.db() as con:
-            for r in con.execute(f"SELECT x.task_id, l.id, l.name, l.color FROM task_labels x JOIN labels l "
-                                 f"ON l.id = x.label_id WHERE x.task_id IN ({','.join('?' * len(ids))}) "
-                                 f"ORDER BY lower(l.name)", ids):
+            for r in con.execute(in_list("SELECT x.task_id, l.id, l.name, l.color FROM task_labels x JOIN labels l "
+                                 "ON l.id = x.label_id WHERE x.task_id IN ({ids}) "
+                                 "ORDER BY lower(l.name)", ids), ids):
                 out[r[0]].append({"id": r[1], "name": r[2], "color": r[3]})
         return out
 
@@ -124,13 +125,12 @@ class PlanningMixin:
 
     # ================================================================ sprints
     def sprints(self, ws):
-        done = count_case("t.status = 'done'")
         with self.db() as con:
             rows = [dict(r) for r in con.execute(
-                f"SELECT s.*, (SELECT COUNT(*) FROM tasks t WHERE t.sprint_id = s.id AND t.deleted_at IS NULL) AS total, "
-                f"(SELECT {done} FROM tasks t WHERE t.sprint_id = s.id AND t.deleted_at IS NULL) AS done "
-                f"FROM sprints s WHERE s.workspace_id = ? "
-                f"ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END, s.start_date DESC",
+                "SELECT s.*, (SELECT COUNT(*) FROM tasks t WHERE t.sprint_id = s.id AND t.deleted_at IS NULL) AS total, "
+                "(SELECT COUNT(*) FROM tasks t WHERE t.sprint_id = s.id AND t.deleted_at IS NULL AND t.status='done') AS done "
+                "FROM sprints s WHERE s.workspace_id = ? "
+                "ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END, s.start_date DESC",
                 (ws,))]
         for s in rows:
             s["percent"] = round(100 * s["done"] / s["total"]) if s["total"] else 0
@@ -235,9 +235,9 @@ class PlanningMixin:
             for s in con.execute("SELECT * FROM sprints WHERE workspace_id = ? AND status != 'planned' "
                                  "ORDER BY start_date DESC LIMIT ?", (ws, limit)).fetchall():
                 r = con.execute(
-                    f"SELECT {count_case('t.completed_at IS NOT NULL')} AS n, "
-                    f"COALESCE(SUM(CASE WHEN t.completed_at IS NOT NULL THEN t.estimate_minutes ELSE 0 END), 0) AS m, "
-                    f"COUNT(*) AS planned FROM tasks t WHERE t.sprint_id = ? AND t.deleted_at IS NULL", (s["id"],)).fetchone()
+                    "SELECT COALESCE(SUM(CASE WHEN t.completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS n, "
+                    "COALESCE(SUM(CASE WHEN t.completed_at IS NOT NULL THEN t.estimate_minutes ELSE 0 END), 0) AS m, "
+                    "COUNT(*) AS planned FROM tasks t WHERE t.sprint_id = ? AND t.deleted_at IS NULL", (s["id"],)).fetchone()
                 out.append({"id": s["id"], "name": s["name"], "status": s["status"], "tasks": r["n"],
                             "hours": round((r["m"] or 0) / 60, 1), "planned": r["planned"]})
         out.reverse()
@@ -313,13 +313,16 @@ class PlanningMixin:
             return None
         nxt = next_due(t["due_date"], t["repeat"])
         start = next_due(t["start_date"], t["repeat"]) if t["start_date"] else None
-        con.execute("UPDATE tasks SET repeat = '' WHERE id = ?", (task_id,))      # only the newest copy repeats
+        if not con.execute("UPDATE tasks SET repeat = '' WHERE id = ? AND workspace_id = ? AND repeat = ?",
+                           (task_id,t["workspace_id"],t["repeat"])).rowcount:
+            return None
+        assignee, pool = self.next_rotation(con, t)      # only the newest copy repeats
         ts = now()
         new = con.execute(
             "INSERT INTO tasks (project_id, title, description, status, priority, assignee_id, created_by, due_date, "
             "created_at, updated_at, workspace_id, estimate_minutes, start_date, sprint_id, repeat, repeat_parent) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (t["project_id"], t["title"], t["description"], "todo", t["priority"], t["assignee_id"], t["created_by"],
+            (t["project_id"], t["title"], t["description"], "todo", t["priority"], assignee, t["created_by"],
              nxt, ts, ts, t["workspace_id"], t["estimate_minutes"], start, None, t["repeat"],
              t["repeat_parent"] or t["id"])).lastrowid
         for (lid,) in con.execute("SELECT label_id FROM task_labels WHERE task_id = ?", (task_id,)).fetchall():
@@ -327,6 +330,10 @@ class PlanningMixin:
         for (title,) in con.execute("SELECT title FROM subtasks WHERE task_id = ? ORDER BY id", (task_id,)).fetchall():
             con.execute("INSERT INTO subtasks (task_id, title, done, created_by, created_at) VALUES (?,?,0,?,?)",
                         (new, title, user_id, ts))
+        if pool:
+            import json
+            con.execute("UPDATE tasks SET rotate_assignees=? WHERE id=? AND workspace_id=?", (json.dumps(pool),new,t["workspace_id"]))
+            self._notify_assigned(con, user_id, assignee, new, t["title"], t["workspace_id"])
         self.log(con, user_id, "task_created", f"next copy, due {nxt}", new, ws=t["workspace_id"], title=t["title"])
         return new
 
@@ -464,7 +471,7 @@ class PlanningMixin:
         con.execute("UPDATE tasks SET deleted_at = ?, deleted_by = ?, workspace_id = ? WHERE id = ?",
                     (now(), user_id, -ws, task_id))
         for table in ("attachments", "time_entries"):
-            con.execute(f"UPDATE {table} SET workspace_id = ? WHERE task_id = ?", (-ws, task_id))
+            con.execute(identifiers("UPDATE {table} SET workspace_id = ? WHERE task_id = ?", table=table), (-ws, task_id))
 
     def trash(self, ws):
         with self.db() as con:
@@ -485,7 +492,7 @@ class PlanningMixin:
             con.execute("UPDATE tasks SET deleted_at = NULL, deleted_by = NULL, updated_at = ?, workspace_id = ? "
                         "WHERE id = ?", (now(), ws, task_id))
             for table in ("attachments", "time_entries"):
-                con.execute(f"UPDATE {table} SET workspace_id = ? WHERE task_id = ?", (ws, task_id))
+                con.execute(identifiers("UPDATE {table} SET workspace_id = ? WHERE task_id = ?", table=table), (ws, task_id))
             self.log(con, user["id"], "task_restored", t["title"], task_id, ws=ws, title=t["title"])
 
     def purge_task(self, user, ws, task_id):

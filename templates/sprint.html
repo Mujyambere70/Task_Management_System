@@ -27,7 +27,7 @@
 
 <section class="card">
   <div class="card-head"><h2>Sprint burndown</h2>
-    <form method="get" class="inline-form"><select name="metric" onchange="this.form.submit()">
+    <form method="get" class="inline-form"><select aria-label="Metric" name="metric" data-submit>
       <option value="tasks" {{ 'selected' if metric == 'tasks' }}>Count tasks</option>
       <option value="hours" {{ 'selected' if metric == 'hours' }}>Count estimated hours</option></select>
       <noscript><button class="btn btn-dark sm">Show</button></noscript></form></div>

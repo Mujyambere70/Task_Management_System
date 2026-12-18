@@ -7,7 +7,7 @@
 <div class="ws-grid">
   {% for w in mine %}
   <section class="card ws-card {{ 'on' if w.id == workspace.id }}">
-    <div class="ws-card-top"><span class="ws-logo lg" style="background:{{ w.color }}">{{ w.name|initials }}</span>
+    <div class="ws-card-top"><span class="ws-logo lg" data-tf-css="background:{{ w.color }}">{{ w.name|initials }}</span>
       <div><h2 translate="no">{{ w.name }}</h2><small class="muted">{{ 'Workspace admin' if w.role == 'admin' else 'Member' }}</small></div></div>
     {% if w.description %}<p class="muted" translate="no">{{ w.description }}</p>{% endif %}
     <div class="proj-stats"><span><b>{{ w.members }}</b> members</span><span><b>{{ w.open_tasks }}</b> open</span></div>
@@ -24,7 +24,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>Name<input name="name" required minlength="2" maxlength="40" placeholder="e.g. Marketing team"></label>
       <label>Description <small>(optional)</small><input name="description" maxlength="200"></label>
-      <div class="swatches sm">{% for c in COLORS %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if loop.index == 2 }}><i style="background:{{ c }}"></i></label>{% endfor %}</div>
+      <div class="swatches sm">{% for c in COLORS %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if loop.index == 2 }}><i data-tf-css="background:{{ c }}"></i></label>{% endfor %}</div>
       <button class="btn btn-primary">Create workspace</button>
     </form>
   </section>

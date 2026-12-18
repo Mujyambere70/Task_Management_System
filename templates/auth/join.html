@@ -1,7 +1,7 @@
 {% extends "auth/_auth_base.html" %}
 {% block title %}Join {{ ws.name }}{% endblock %}
 {% block form %}
-<div class="join-head"><span class="ws-logo lg" style="background:{{ ws.color }}">{{ ws.name|initials }}</span>
+<div class="join-head"><span class="ws-logo lg" data-tf-css="background:{{ ws.color }}">{{ ws.name|initials }}</span>
 <div><p class="muted">You are invited to the workspace</p><h2 translate="no">{{ ws.name }}</h2></div></div>
 {% if ws.description %}<p class="muted" translate="no">{{ ws.description }}</p>{% endif %}
 {% if user %}

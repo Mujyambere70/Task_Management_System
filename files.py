@@ -79,9 +79,10 @@ class FilesMixin:
                 "WHERE a.task_id = ? ORDER BY a.id", (task_id,))]
 
     def attachment(self, attachment_id, with_data=False):
-        cols = "a.*" if with_data else "a.id, a.task_id, a.workspace_id, a.user_id, a.name, a.mime, a.size, a.created_at"
+        query = ("SELECT * FROM attachments WHERE id = ?" if with_data else
+                 "SELECT id, task_id, workspace_id, user_id, name, mime, size, created_at FROM attachments WHERE id = ?")
         with self.db() as con:
-            r = con.execute(f"SELECT {cols} FROM attachments a WHERE a.id = ?", (attachment_id,)).fetchone()
+            r = con.execute(query, (attachment_id,)).fetchone()
         if not r:
             return None
         d = dict(r)

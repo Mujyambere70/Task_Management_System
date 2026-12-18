@@ -1,0 +1,13 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+
+ rankdir=LR
+ node [shape=ellipse]
+ Member [shape=box,fillcolor="#DCF5ED"]; Admin[shape=box,fillcolor="#DCF5ED",label="Workspace admin"]; Site[shape=box,fillcolor="#DCF5ED",label="Site admin"];
+ Member -> {"Preview notes" "Review matches" "Summarize thread" "Export files" "Time a session" "View estimates"};
+ Editor [label="Creator or assignee",shape=box,fillcolor="#DCF5ED"];
+ Editor -> "Set up rotation"; Admin -> {"Set up rotation" "Manage columns" "Set rules"}; Site -> {"Review weekly totals" "Back up data"};
+
+}

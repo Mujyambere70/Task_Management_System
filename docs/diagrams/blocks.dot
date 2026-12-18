@@ -1,0 +1,20 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+
+ subgraph cluster_local {label="Device"; color="#BDD3F5"; style=rounded;
+ photo[label="Photo / local audio"];ocr[label="OpenCV + OCR / local dictation"]; ui[label="Preview and edit",fillcolor="#DCF5ED"];
+ photo -> ocr -> ui }
+ web[label="Flask factory + session + CSRF"];
+ view[label="v5_views.py"];
+ logic[label="V5Mixin + planning + time"];
+ other[label="Jinja + vanilla JS"];
+ log[label="Store.log()"];
+ db[label="SQLite / PostgreSQL",shape=cylinder];
+ queue[label="Outbox"];
+ bus[label="Live board"];
+ pdf[label="Pillow / ReportLab / PDFium"];
+ ui -> web[label="  text and fields"]; web -> {view other};view -> logic;
+ logic -> {log pdf db};log -> {db queue bus};
+}

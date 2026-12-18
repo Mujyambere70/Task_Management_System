@@ -147,7 +147,7 @@
     </fieldset>
     <fieldset class="rule-part" data-rows="act" data-max="5" data-start="1"><legend>Then (up to 5 actions, in this order)</legend>
       <template><div class="rule-row">
-        <select name="action_kind" data-kind="1">{% for k, n in ACTIONS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+        <select aria-label="Action" name="action_kind" data-kind="1">{% for k, n in ACTIONS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
         <select data-for="assign notify" aria-label="Person">{% for u in members %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
         <select data-for="priority" aria-label="Priority">{% for k, n in PRIORITIES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
         <select data-for="status" aria-label="State">{% for k, n in STATUSES %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>

@@ -22,8 +22,12 @@ administrator report, sign-in with Apple, Facebook, Yandex and GitHub, share lin
 boards, dynamic QR codes, offline board changes, due dates written into Google Calendar / Outlook, SCIM 2.0,
 OpenAPI description and client files, an estimate that knows each person, a file move tool, live updates
 without a direct database connection and long-lived browser caching (launch_store.py, launch_views.py, sso.py).
+
+Version 1.5: reviewed photo and meeting imports, document bundles, focus time, rotating assignments,
+duplicate warnings, thread and weekly highlights, and checklist-aware estimates (v5_store.py, v5_views.py).
 """
 
+import logging
 import calendar
 import csv
 import gzip
@@ -40,20 +44,22 @@ from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_t
                    session, url_for)
 
 import i18n
+from page_styles import apply_styles
 import otp
 import world
+from db import identifiers
 from core import TaskError, fmt_minutes, parse_duration
 from store import COLORS, PRIORITIES, PRIORITY_NAMES, REPEATS, STATUS_NAMES, STATUSES, LIVE_SIGNAL, Store
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+CSP = ("default-src 'self'; script-src 'self' 'nonce-NONCE' https://cdnjs.cloudflare.com; "
+       "style-src-attr 'none'; style-src 'self' 'nonce-NONCE' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
        "img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'self'; "
        "object-src 'none'; form-action 'self'")
 GZIP_TYPES = {"text/html", "application/json", "text/css", "application/javascript", "text/javascript", "text/csv",
               "text/calendar", "image/svg+xml"}
 DEVELOPER = {"name": "Jean Michel Mujyambere", "github": "https://github.com/Mujyambere70"}
-VERSION = "1.4"
+VERSION = "1.5"
 
 
 def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=None, env=None):
@@ -156,6 +162,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     # ------------------------------------------------------------ every request
     @app.before_request
     def load_user_and_check_csrf():
+        g.csp_nonce = secrets.token_urlsafe(18)
         g.user, g.ws, g.workspace = None, None, None
         u = store.user(session["uid"]) if "uid" in session else None
         if u and (not u["active"] or session.get("sv", 1) != (u.get("session_ver") or 1)):
@@ -197,24 +204,27 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
             try:
                 store.housekeeping()
             except Exception:                                  # reminders must never break a page
-                pass
+                logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
 
     @app.after_request
     def translate_page(resp):
+        csp = CSP.replace("NONCE", g.get("csp_nonce", ""))
         lang = world.current_lang()
         if lang != "en" and resp.mimetype == "text/html" and not resp.direct_passthrough:
             page = i18n.translate_html(resp.get_data(as_text=True), lang)
             attrs = f'lang="{lang}" dir="rtl"' if lang in world.RTL_LANGUAGES else f'lang="{lang}"'
             resp.set_data(page.replace('<html lang="en">', f"<html {attrs}>", 1))
+        if resp.mimetype == "text/html" and not resp.direct_passthrough and g.get("csp_nonce"):
+            resp.set_data(apply_styles(resp.get_data(as_text=True), g.csp_nonce))
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
         if resp.mimetype == "text/html":                  # version 1.4: what a page may load and who may frame it
             if g.get("frameable"):                       # 1.4 launch part: an embedded board may be framed anywhere
-                resp.headers.setdefault("Content-Security-Policy", CSP.replace("frame-ancestors 'self'", "frame-ancestors *"))
+                resp.headers.setdefault("Content-Security-Policy", csp.replace("frame-ancestors 'self'", "frame-ancestors *"))
             else:
-                resp.headers.setdefault("Content-Security-Policy", CSP)
+                resp.headers.setdefault("Content-Security-Policy", csp)
                 resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-            resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+            resp.headers.setdefault("Permissions-Policy", ("camera=(), microphone=(self)" if request.endpoint=="board" else "camera=(), microphone=()") + ", geolocation=(), payment=()")
             if g.get("user"):
                 resp.headers.setdefault("Cache-Control", "no-store")     # private pages are not kept by the browser
         if env.get("SECURE_COOKIES") == "1":
@@ -658,6 +668,7 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
         form = {k: ("" if t[k] is None else str(t[k])) for k in
                 ("title", "description", "status", "priority", "assignee_id", "project_id", "due_date", "start_date",
                  "sprint_id", "repeat")}
+        form["rotate_assignees"] = list(map(str, json.loads(t["rotate_assignees"])))
         form["estimate"] = fmt_minutes(t["estimate_minutes"], "en") if t["estimate_minutes"] else ""
         form["labels"] = [str(lb["id"]) for lb in store.task_labels([t["id"]])[t["id"]]]
         for fid, v in store.field_values([t["id"]])[t["id"]].items():
@@ -667,6 +678,8 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     def task_form_data():
         """The form as a dict; the labels are a list (several checkboxes with the same name)."""
         data = request.form.to_dict()
+        data.pop("column_id", None)
+        data["rotate_assignees"] = request.form.getlist("rotate_assignees")
         if "labels_sent" in request.form:
             data["labels"] = request.form.getlist("labels")
         return data
@@ -880,7 +893,11 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
             if minutes:
                 flash(tr("Timer stopped: {0} logged.").replace("{0}", fmt_minutes(minutes)), "success")
         else:
-            stopped = store.start_timer(g.user["id"], task_id)
+            try:
+                stopped = store.start_timer(g.user["id"], task_id)
+            except TaskError as e:
+                flash(str(e), "error")
+                return redirect(url_for("task_detail",task_id=task_id)+"#time")
             flash("Timer started." if not stopped else
                   tr("Timer started. The previous timer was stopped ({0}).").replace("{0}", fmt_minutes(stopped)),
                   "success")
@@ -1095,11 +1112,11 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     @app.route("/admin/backup.json.gz")
     @site_admin_required
     def admin_backup():
-        data = {"app": "TaskFlow", "version": 3, "created_at": datetime.now().isoformat(timespec="seconds"),
+        data = {"app": "TaskFlow", "version": VERSION, "created_at": datetime.now().isoformat(timespec="seconds"),
                 "tables": {}}
         with store.db() as con:
-            for t in store.TABLES:
-                cur = con.execute(f"SELECT * FROM {t}")
+            for t in dict.fromkeys(store.TABLES + store.RESTORE_ORDER):
+                cur = con.execute(identifiers("SELECT * FROM {t}", t=t))
                 keys = [c[0] for c in cur.description]
                 data["tables"][t] = [dict(zip(keys, list(r))) for r in cur.fetchall()
                                      if not (t == "settings" and r[0] in ("secret_key", "vapid"))]
@@ -1325,6 +1342,8 @@ def create_app(db_path=None, seed=True, testing=False, notifier=None, driver=Non
     launch_views.register(app, store, login_required, admin_required, site_admin_required, base_url, env)
 
     # ------------------------------------------------------------ resumes
+    import v5_views
+    v5_views.register(app, store, login_required)
     import resume_views
     resume_views.register(app, store, login_required)
 

@@ -119,6 +119,7 @@ class TestWorkspaces(Base):
     def test_version1_database_is_moved_into_a_workspace(self):
         path = target(False)
         s = Store(path, driver=DRIVER, notifier=FakeNotifier(), env={})
+        self.addCleanup(s.database.close)
         uid = s.create_user("Old Admin", "old@teamtest.io", "Secret123")
         with s.db() as con:
             con.execute("DELETE FROM workspaces")
@@ -126,6 +127,7 @@ class TestWorkspaces(Base):
             con.execute("INSERT INTO tasks (title, status, priority, created_by, created_at, updated_at) "
                         "VALUES ('Old task', 'todo', 'low', ?, '2025-01-01 10:00:00', '2025-01-01 10:00:00')", (uid,))
         s2 = Store(path, driver=DRIVER, notifier=FakeNotifier(), env={})
+        self.addCleanup(s2.database.close)
         ws = s2.memberships(uid)[0]
         self.assertEqual(ws["role"], "admin")
         self.assertEqual([t["title"] for t in s2.tasks(ws["id"])], ["Old task"])
@@ -253,6 +255,7 @@ class TestTimeTracking(Base):
 
     def test_burndown_numbers(self):
         s = Store(target(False), driver=DRIVER, notifier=FakeNotifier(), env={})
+        self.addCleanup(s.database.close)
         uid = s.create_user("Burn Down", "burn@teamtest.io", "Secret123")
         ws = s.create_workspace(uid, "Sprint")
         today = date(2026, 3, 20)
@@ -369,6 +372,7 @@ class TestRemindersAndNotifications(Base):
         from app import create_app
         app = create_app(self.store.database.target, seed=False, testing=True, notifier=self.mail, driver=DRIVER,
                          env={"CRON_KEY": "k3y"})
+        self.addCleanup(app.store.database.close)
         c = app.test_client()
         self.assertEqual(c.get("/cron/run?key=wrong").status_code, 404)
         r = c.post("/cron/run?key=k3y")

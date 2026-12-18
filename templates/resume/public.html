@@ -28,7 +28,7 @@
     {% endif %}
   </div>
   <div class="cv-tool-right">
-    <button class="btn btn-light sm" onclick="window.print()"><svg class="i"><use href="#i-print"/></svg> Print</button>
+    <button class="btn btn-light sm" data-print><svg class="i"><use href="#i-print"/></svg> Print</button>
     <a class="btn btn-light sm" href="{{ url_for('resume_pdf', slug=r.slug) }}"><svg class="i"><use href="#i-download"/></svg> PDF</a>
     {% if r.visibility != 'private' %}
     <button class="btn btn-light sm" data-copy-text="{{ share_url }}"><svg class="i"><use href="#i-copy"/></svg> Copy link</button>
@@ -61,7 +61,7 @@
 {% endblock %}
 {% block scripts %}
 {% if not embed and r.visibility != 'private' %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script>document.querySelector('.share-menu').addEventListener('toggle', function () { TF.qr(document.getElementById('cvQr'), 4); }, {once: true});</script>
+<script nonce="{{ g.csp_nonce }}" src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script nonce="{{ g.csp_nonce }}">document.querySelector('.share-menu').addEventListener('toggle', function () { TF.qr(document.getElementById('cvQr'), 4); }, {once: true});</script>
 {% endif %}
 {% endblock %}

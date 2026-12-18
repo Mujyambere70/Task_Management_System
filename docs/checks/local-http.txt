@@ -1,0 +1,8 @@
+/healthz 200 application/json {"database":"ok","ok":true,"outbox_retrying":0,"version":"1.5"}
+/status 200 application/json {"database":"ok","ok":true,"outbox_retrying":0,"version":"1.5"}
+/board 200 text/html; charset=utf-8
+/tasks/1/attachments.pdf 200 application/pdf
+/api/v5/tasks/similar?q=report 200 application/json
+/api/v5/tasks/1/summary 200 application/json
+/reports/estimates 200 text/html; charset=utf-8
+Estimates {'tasks': 21, 'v3': {'answered': 14, 'error': 37, 'close': 43}, 'v4': {'answered': 11, 'error': 33, 'close': 45}, 'personal': {'answered': 11, 'error': 25, 'close': 73}, 'v5': {'answered': 11, 'error': 28, 'close': 64}}

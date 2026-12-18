@@ -13,7 +13,7 @@
 <section class="card invite-card">
   <div><b><svg class="i"><use href="#i-link"/></svg> Invite link</b>
     <p class="muted small">Send this link to a teammate. They create an account (or sign in) and join this workspace as a member.</p></div>
-  <div class="copy-row"><input readonly value="{{ invite_link }}" id="inviteLink" translate="no"><button class="btn btn-light sm" data-copy="#inviteLink"><svg class="i"><use href="#i-copy"/></svg> Copy</button>
+  <div class="copy-row"><input readonly value="{{ invite_link }}" aria-label="Invite link" id="inviteLink" translate="no"><button class="btn btn-light sm" data-copy="#inviteLink"><svg class="i"><use href="#i-copy"/></svg> Copy</button>
     <a class="btn btn-ghost sm" href="{{ url_for('workspace_settings') }}#invite">New link</a></div>
 </section>
 {% endif %}
@@ -32,7 +32,7 @@
       <a href="{{ url_for('task_list', assignee=p.id, status='done') }}"><b>{{ p.done }}</b><small>Done</small></a>
       <a href="{{ url_for('task_list', assignee=p.id, due='overdue') }}" class="{{ 'red' if p.overdue }}"><b>{{ p.overdue }}</b><small>Overdue</small></a>
     </div>
-    <div class="progress"><i style="width:{{ p.done_pct }}%"></i></div>
+    <div class="progress"><i data-tf-css="width:{{ p.done_pct }}%"></i></div>
     <small class="muted">{{ 'Completed:'|tr }} {{ p.done_pct }}%</small>
     {% if user.role == 'admin' and p.id != user.id %}
     <details class="admin-tools">
@@ -54,7 +54,7 @@
         <input name="name" value="{{ p.name }}" required placeholder="Full name">
         <input type="email" name="email" value="{{ p.email }}" required placeholder="Email">
         <input name="job_title" value="{{ p.job_title }}" placeholder="Job title">
-        <div class="swatches sm">{% for c in COLORS %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if c == p.color }}><i style="background:{{ c }}"></i></label>{% endfor %}</div>
+        <div class="swatches sm">{% for c in COLORS %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if c == p.color }}><i data-tf-css="background:{{ c }}"></i></label>{% endfor %}</div>
         <button class="btn btn-light sm">Save details</button>
       </form>
       <form method="post" action="{{ url_for('team_action', user_id=p.id, action='reset') }}" class="inline">
@@ -92,12 +92,12 @@
   <div class="card-head"><h2>Workload</h2><span class="muted small">Open tasks and estimated hours still to do</span></div>
   {% set peak = (workload|map(attribute='open_tasks')|max) if workload else 1 %}
   <table class="table workload">
-    <thead><tr><th>Member</th><th>Open tasks</th><th style="width:40%"></th><th>Estimated hours left</th></tr></thead>
+    <thead><tr><th>Member</th><th>Open tasks</th><th data-tf-css="width:40%"></th><th>Estimated hours left</th></tr></thead>
     <tbody>
     {% for w in workload %}
       <tr><td><span class="who">{{ m.avatar(w.name, w.color, 'xs') }}<span translate="no">{{ w.name }}</span></span></td>
         <td><a href="{{ url_for('task_list', assignee=w.id, status='open') }}"><b>{{ w.open_tasks }}</b></a></td>
-        <td><div class="progress"><i style="width:{{ (w.open_tasks / (peak or 1) * 100)|round }}%;background:{{ w.color }}"></i></div></td>
+        <td><div class="progress"><i data-tf-css="width:{{ (w.open_tasks / (peak or 1) * 100)|round }}%;background:{{ w.color }}"></i></div></td>
         <td>{{ w.open_minutes|hours if w.open_minutes else '—' }}</td></tr>
     {% endfor %}
     </tbody>

@@ -11,6 +11,7 @@
     <form method="post" class="form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>Title<input name="title" value="{{ form.get('title', '') }}" required minlength="3" maxlength="120" placeholder="e.g. Prepare monthly sales report" autofocus></label>
+<div class="v5-match" role="status" data-prefix="{{ 'Looks similar to'|tr }}" data-id="{{ task.id if task else 0 }}" hidden></div>
       <label>Description<textarea name="description" rows="5" placeholder="Add details, links or steps… Use @name to notify a teammate.">{{ form.get('description', '') }}</textarea></label>
       <div class="row2">
         <label>Project
@@ -26,7 +27,7 @@
         <label>Status
           <select name="status">{% for k, n in STATUSES %}<option value="{{ k }}" {{ 'selected' if form.get('status') == k }}>{{ n }}</option>{% endfor %}</select></label>
         <label>Priority
-          <select name="priority">{% for k, n in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if form.get('priority') == k }}>{{ n }}</option>{% endfor %}</select></label>
+          <select aria-label="Priority" name="priority">{% for k, n in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if form.get('priority') == k }}>{{ n }}</option>{% endfor %}</select></label>
         <label>Due date<input type="date" name="due_date" value="{{ form.get('due_date', '') }}" {% if not task %}min="{{ today.isoformat() }}"{% endif %}></label>
       </div>
       <div class="row3">
@@ -39,6 +40,12 @@
           <select name="repeat">{% for k, n in REPEATS.items() %}<option value="{{ k }}" {{ 'selected' if (form.get('repeat') or '') == k }}>{{ n }}</option>{% endfor %}</select>
           <small class="muted">When it is done, the next one is made with the next due date.</small></label>
       </div>
+      <fieldset id="rotation" class="v5-row" hidden>
+        <legend>Rotate assignees</legend>
+        {% set pool=form.get('rotate_assignees',[]) %}
+        {% for id in pool %}{% for u in users if u.id|string == id %}<label><input type="checkbox" name="rotate_assignees" value="{{ id }}" checked><span translate="no">{{ u.name }}</span></label>{% endfor %}{% endfor %}
+        {% for u in users if u.id|string not in pool %}<label><input type="checkbox" name="rotate_assignees" value="{{ u.id }}"><span translate="no">{{ u.name }}</span></label>{% endfor %}
+      </fieldset>
       <div class="row3">
         <label>Estimate<input name="estimate" id="estimateInput" value="{{ form.get('estimate', '') }}" maxlength="20" placeholder="e.g. 2h, 90m, 1.5"><small class="muted">Optional. Used for the hours burndown chart.</small></label>
         <div class="suggest-box"><button type="button" class="btn btn-light sm" id="suggestBtn" data-url="{{ url_for('api_estimate') }}" data-task="{{ task.id if task else '' }}"><svg class="i"><use href="#i-sparkle"/></svg> Suggest an estimate</button>
@@ -46,7 +53,7 @@
       </div>
       <input type="hidden" name="labels_sent" value="1">
       <fieldset class="label-pick"><legend>Labels {% if not labels %}<a class="small" href="{{ url_for('labels') }}">Make labels</a>{% endif %}</legend>
-        {% for lb in labels %}<label class="label-chip" style="--c: {{ lb.color }}"><input type="checkbox" name="labels" value="{{ lb.id }}" {{ 'checked' if lb.id|string in (form.get('labels') or []) }}> <span translate="no">{{ lb.name }}</span></label>{% else %}<span class="muted small">No labels in this workspace yet.</span>{% endfor %}
+        {% for lb in labels %}<label class="label-chip" data-tf-css="--c: {{ lb.color }}"><input type="checkbox" name="labels" value="{{ lb.id }}" {{ 'checked' if lb.id|string in (form.get('labels') or []) }}> <span translate="no">{{ lb.name }}</span></label>{% else %}<span class="muted small">No labels in this workspace yet.</span>{% endfor %}
       </fieldset>
       {% if fields %}
       <fieldset class="custom-fields"><legend>More fields</legend>

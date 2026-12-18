@@ -10,6 +10,7 @@ notices.py - messages to people and live updates:
 Demo people (emails ending with .demo, example.com ...) are never emailed.
 """
 
+import logging
 import hashlib
 import re
 import secrets
@@ -171,7 +172,7 @@ class NoticesMixin:
         try:
             self.v4_housekeeping()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
 
     # ================================================================ live events
     def latest_event_id(self):

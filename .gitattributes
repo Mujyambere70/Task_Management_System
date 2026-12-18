@@ -1,0 +1,3 @@
+# Preserve the distributed bundles and keep generated WebAssembly out of text diffs.
+static/vendor/**/*.js binary linguist-vendored
+static/vendor/**/*.gz binary linguist-vendored

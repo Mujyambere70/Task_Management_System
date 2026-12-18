@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="workspace" content="{{ g.ws or 0 }}">
+<link rel="stylesheet" href="{{ asset('v5.css') }}">
+<script nonce="{{ g.csp_nonce }}" defer src="{{ asset('v5.js') }}"></script>
 <meta name="csrf-token" content="{{ csrf_token }}">
 <title>{% block title %}{{ CFG.site_name }}{% endblock %} · {% if workspace %}{{ workspace.name }} · {% endif %}{{ CFG.site_name }}</title>
 <link rel="icon" href="{{ url_for('brand_logo') if CFG.logo else url_for('static', filename='img/favicon.png') }}">
@@ -13,14 +16,14 @@
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}" data-theme="{{ theme }}" style="--primary: {{ CFG.accent }}; --primary-d: color-mix(in srgb, {{ CFG.accent }} 85%, #000); --primary-l: color-mix(in srgb, {{ CFG.accent }} 9%, #fff)" {% if user %}data-live="{{ url_for('api_events') }}" data-ws="{{ '1' if config.WEBSOCKETS else '0' }}" data-me="{{ user.id }}"{% endif %}>
+<body class="{% block body_class %}{% endblock %}" data-theme="{{ theme }}" data-tf-css="--primary: {{ CFG.accent }}; --primary-d: color-mix(in srgb, {{ CFG.accent }} 85%, #000); --primary-l: color-mix(in srgb, {{ CFG.accent }} 9%, #fff)" {% if user %}data-live="{{ url_for('api_events') }}" data-ws="{{ '1' if config.WEBSOCKETS else '0' }}" data-me="{{ user.id }}"{% endif %}>
 {% include "_icons.html" %}
 {% block page %}
 <div class="layout">
   <aside class="sidebar" id="sidebar">
     <details class="ws-switch">
       <summary>
-        <span class="ws-logo" style="background:{{ workspace.color }}">{{ workspace.name|initials }}</span>
+        <span class="ws-logo" data-tf-css="background:{{ workspace.color }}">{{ workspace.name|initials }}</span>
         <span class="ws-name"><b translate="no">{{ workspace.name }}</b><small>{{ 'Site administrator (guest)' if user.guest_admin else ('Workspace admin' if user.role == 'admin' else 'Member') }}</small></span>
         <svg class="i"><use href="#i-swap"/></svg>
       </summary>
@@ -29,7 +32,7 @@
         {% for w in my_workspaces %}
         <form method="post" action="{{ url_for('workspace_switch', ws=w.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <button class="{{ 'on' if w.id == workspace.id }}"><span class="ws-logo sm" style="background:{{ w.color }}">{{ w.name|initials }}</span>
+          <button class="{{ 'on' if w.id == workspace.id }}"><span class="ws-logo sm" data-tf-css="background:{{ w.color }}">{{ w.name|initials }}</span>
             <span translate="no">{{ w.name }}</span><em>{{ w.open_tasks }}</em></button>
         </form>
         {% endfor %}
@@ -72,7 +75,7 @@
     <nav class="nav projects-nav">
       {% for p in nav_projects %}
       <a href="{{ url_for('board', project=p.id) }}" class="{{ 'on' if request.args.get('project') == p.id|string }}">
-        <i class="dot" style="background:{{ p.color }}"></i> <span translate="no">{{ p.name }}</span> <em>{{ p.total - p.done }}</em></a>
+        <i class="dot" data-tf-css="background:{{ p.color }}"></i> <span translate="no">{{ p.name }}</span> <em>{{ p.total - p.done }}</em></a>
       {% else %}<span class="nav-empty">No projects yet</span>
       {% endfor %}
     </nav>
@@ -84,7 +87,7 @@
     <div class="made-by">{% if CFG.footer_text %}<span translate="no">{{ CFG.footer_text }}</span><br>{% endif %}Designed &amp; developed by <a href="{{ url_for('about') }}">Jean Michel Mujyambere</a> · <span translate="no">{{ VERSION }}</span></div>
     <div class="side-foot">
       <a class="me" href="{{ url_for('profile') }}">
-        {% if user.photo %}<img class="avatar" src="{{ url_for('user_photo', user_id=user.id) }}" alt="">{% else %}<span class="avatar" style="background:{{ user.color }}">{{ user.name|initials }}</span>{% endif %}
+        {% if user.photo %}<img class="avatar" src="{{ url_for('user_photo', user_id=user.id) }}" alt="">{% else %}<span class="avatar" data-tf-css="background:{{ user.color }}">{{ user.name|initials }}</span>{% endif %}
         <span><b translate="no">{{ user.name }}</b><small>{{ user.job_title or ('Admin' if user.role == 'admin' else 'Member') }}</small></span>
       </a>
       <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -152,7 +155,7 @@
   <a href="{{ url_for('translate_suggest') }}">Suggest a translation</a>
 </template>
 {% endblock %}
-<script>window.TF = {{ {'lang': lang, 'csrf': csrf_token, 'now': server_now, 'strings': {
+<script nonce="{{ g.csp_nonce }}">window.TF = {{ {'lang': lang, 'csrf': csrf_token, 'now': server_now, 'strings': {
   'Saving…': 'Saving…'|tr, 'Saved': 'Saved'|tr, 'Not saved:': 'Not saved:'|tr, 'Copied!': 'Copied!'|tr,
   'Refresh': 'Refresh'|tr, 'Could not move the task.': 'Could not move the task.'|tr,
   'Saved on this device. It will be sent when you are online again.': 'Saved on this device. It will be sent when you are online again.'|tr,
@@ -166,9 +169,9 @@
   'This browser cannot show notifications.': 'This browser cannot show notifications.'|tr,
   'You blocked notifications for this site in the browser.': 'You blocked notifications for this site in the browser.'|tr,
   'Theme: like the device': 'Theme: like the device'|tr, 'Theme: light': 'Theme: light'|tr, 'Theme: dark': 'Theme: dark'|tr}}|tojson }};</script>
-<script src="{{ asset('app.js') }}"></script>
-<script src="{{ asset('v4.js') }}"></script>
-<script src="{{ asset('launch.js') }}"></script>
+<script nonce="{{ g.csp_nonce }}" src="{{ asset('app.js') }}"></script>
+<script nonce="{{ g.csp_nonce }}" src="{{ asset('v4.js') }}"></script>
+<script nonce="{{ g.csp_nonce }}" src="{{ asset('launch.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

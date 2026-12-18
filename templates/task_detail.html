@@ -9,10 +9,10 @@
     <div class="detail-head">
       <div>
         <div class="meta">{{ m.status_pill(t.status) }} {{ m.priority_pill(t.priority) }} {{ m.project_tag(t) }}
-          {% for lb in labels %}<a class="label-chip" style="--c: {{ lb.color }}" href="{{ url_for('task_list', label=lb.id) }}" translate="no">{{ lb.name }}</a>{% endfor %}
+          {% for lb in labels %}<a class="label-chip" data-tf-css="--c: {{ lb.color }}" href="{{ url_for('task_list', label=lb.id) }}" translate="no">{{ lb.name }}</a>{% endfor %}
           {% if t.repeat %}<span class="pill"><svg class="i"><use href="#i-repeat"/></svg> {{ REPEATS[t.repeat] }}</span>{% endif %}
           {% if blockers|rejectattr('status', 'equalto', 'done')|list %}<span class="pill st-overdue"><svg class="i"><use href="#i-lock"/></svg> Waiting</span>{% endif %}</div>
-        <h1 translate="no">{{ t.title }}</h1>
+        <h1 translate="no">{{ t.title }}</h1><div class="v5-match" role="status" data-prefix="{{ 'Looks similar to'|tr }}" data-id="{{ t.id }}" hidden></div>
       </div>
       <div class="actions">
         {% if can_edit(t) %}<a class="btn btn-light" href="{{ url_for('task_edit', task_id=t.id) }}"><svg class="i"><use href="#i-edit"/></svg> Edit</a>{% endif %}
@@ -48,7 +48,7 @@
     {% if t.description %}<div class="desc" translate="no">{{ t.description }}</div>{% else %}<div class="desc muted">No description.</div>{% endif %}
 
     <h3 class="sub" id="checklist">Checklist{% if subtasks %} · {{ t.sub_done }}/{{ t.sub_total }}{% endif %}</h3>
-    {% if subtasks %}<div class="progress chk-bar"><i style="width:{{ (t.sub_done / t.sub_total * 100)|round }}%"></i></div>{% endif %}
+    {% if subtasks %}<div class="progress chk-bar"><i data-tf-css="width:{{ (t.sub_done / t.sub_total * 100)|round }}%"></i></div>{% endif %}
     <ul class="checklist">
       {% for s in subtasks %}
       <li class="{{ 'done' if s.done }}">
@@ -96,6 +96,7 @@
     </form>{% endif %}
 
     <h3 class="sub" id="files">Files{% if files %} · {{ files|length }}{% endif %}</h3>
+    {% if files %}<a class="btn btn-light" href="/tasks/{{ t.id }}/attachments.pdf">Download PDF bundle</a>{% endif %}
     <ul class="files">
       {% for f in files %}
       <li>
@@ -120,9 +121,10 @@
     </form>
     {% endif %}
 
+    {% include "v5_focus.html" %}
     <h3 class="sub" id="time">Time{% if t.logged_minutes %} · {{ t.logged_minutes|hours }}{% endif %}{% if t.estimate_minutes %} <span class="muted">of {{ t.estimate_minutes|hours }} estimated</span>{% endif %}</h3>
     {% if t.estimate_minutes %}{% set pct = (t.logged_minutes / t.estimate_minutes * 100)|round|int %}
-    <div class="progress {{ 'over' if pct > 100 }}"><i style="width:{{ [pct, 100]|min }}%"></i></div>
+    <div class="progress {{ 'over' if pct > 100 }}"><i data-tf-css="width:{{ [pct, 100]|min }}%"></i></div>
     {% if pct > 100 %}<p class="small red">Logged time is {{ pct - 100 }}% over the estimate.</p>{% endif %}{% endif %}
     <div class="time-bar">
       <form method="post" action="{{ url_for('timer', task_id=t.id) }}">
@@ -137,7 +139,7 @@
       <form method="post" action="{{ url_for('time_log', task_id=t.id) }}" class="time-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input name="time" placeholder="1h 30m" required maxlength="20" title="For example 45m, 1.5, 1h 30m or 1:30">
-        <input type="date" name="day" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}">
+        <input type="date" aria-label="Date" name="day" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}">
         <input name="note" placeholder="What did you do? (optional)" maxlength="200">
         <button class="btn btn-light sm"><svg class="i"><use href="#i-plus"/></svg> Log time</button>
       </form>
@@ -163,6 +165,7 @@
     {% endif %}
 
     <h3 class="sub" id="comments">Comments · {{ comments|length }}</h3>
+    {% if comments|length >= 5 %}<button class="btn btn-light" id="summarize" data-id="{{ t.id }}">Summarize Thread</button><ul role="status" id="highlights" translate="no"></ul>{% endif %}
     <ul class="comments">
       {% for c in comments %}
       <li>{{ m.avatar(c.name, c.color) }}<div class="bubble"><div><b>{{ c.name }}</b> <small>{{ c.created_at|ago }}{% if c.edited_at %} · edited{% endif %}</small>

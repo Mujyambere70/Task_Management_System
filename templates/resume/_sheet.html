@@ -3,7 +3,7 @@
 {% macro bullets(text) -%}
 {% if text %}<ul class="cv-bullets">{% for line in text.split('\n') if line.strip() %}<li>{{ line.lstrip('•-–* ') }}</li>{% endfor %}</ul>{% endif %}
 {%- endmacro %}
-{% macro dots(n) -%}<span class="cv-dots" aria-label="{{ n }}/5">{% for i in range(5) %}<i class="{{ 'on' if i < n }}"></i>{% endfor %}</span>{%- endmacro %}
+{% macro dots(n) -%}<span class="cv-dots" role="img" aria-label="{{ n }}/5">{% for i in range(5) %}<i class="{{ 'on' if i < n }}"></i>{% endfor %}</span>{%- endmacro %}
 
 {% macro section(s) %}
 <section class="cv-sec cv-{{ s.type }}">
@@ -52,7 +52,7 @@
 </section>
 {% endmacro %}
 
-<article class="cv theme-{{ r.theme }}" translate="no" lang="{{ r.lang }}" dir="{{ 'rtl' if rtl else 'ltr' }}" style="--accent: {{ r.accent }}; --cv-font: {{ font }}">
+<article class="cv theme-{{ r.theme }}" translate="no" lang="{{ r.lang }}" dir="{{ 'rtl' if rtl else 'ltr' }}" data-tf-css="--accent: {{ r.accent }}; --cv-font: {{ font }}">
   <header class="cv-head">
     {% if photo %}<img class="cv-photo" src="{{ photo }}" alt="{{ c.name }}">{% endif %}
     <div class="cv-id">

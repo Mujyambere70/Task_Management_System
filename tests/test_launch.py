@@ -407,7 +407,8 @@ class TestOfflineSync(Launch):
         self.assertEqual(self.c.post("/api/board/sync", json={"changes": []}).status_code, 400)       # no CSRF
 
     def test_service_worker_keeps_board(self):
-        sw = self.c.get("/sw.js").get_data(as_text=True)
+        with self.c.get("/sw.js") as response:
+            sw = response.get_data(as_text=True)
         self.assertIn("taskflow-board", sw)
         self.assertIn("'/board'", sw)
         self.assertIn("offlineBadge", self.html("/board"))
@@ -608,7 +609,7 @@ class TestOpenAPI(Launch):
                 return False
 
         def opener(req, timeout=None):
-            path = req.full_url.replace("http://local", "")
+            path = req.full_url.replace("http://localhost", "")
             r = client.open(path, method=req.get_method(), data=req.data, headers=dict(req.header_items()))
             if r.status_code >= 400:
                 import urllib.error
@@ -618,7 +619,7 @@ class TestOpenAPI(Launch):
         real = taskflow_client.urllib.request.urlopen
         taskflow_client.urllib.request.urlopen = opener
         try:
-            tf = taskflow_client.TaskFlow("http://local", token)
+            tf = taskflow_client.TaskFlow("http://localhost", token)
             self.assertEqual(tf.me()["workspace"]["id"], self.ws)
             new = tf.create_task("Made by the Python client", priority="high")
             self.assertEqual(tf.update_task(new["id"], status="review")["status"], "review")
@@ -771,7 +772,9 @@ class TestFilesAndMore(Launch):
         self.assertTrue(m)
         r = self.c.get(f"/static/style.css?v={m.group(1)}")
         self.assertEqual(r.headers["Cache-Control"], "public, max-age=31536000, immutable")
-        self.assertIn("max-age=3600", self.c.get("/static/style.css").headers["Cache-Control"])
+        r.close()
+        with self.c.get("/static/style.css") as style:
+            self.assertIn("max-age=3600", style.headers["Cache-Control"])
         self.assertIn("launch.js?v=", page)
 
     def test_jobs_run_together(self):
@@ -781,7 +784,7 @@ class TestFilesAndMore(Launch):
 
     def test_version_and_pages(self):
         import app as app_module
-        self.assertEqual(app_module.VERSION, "1.4")
-        self.assertEqual(self.app.test_client().get("/healthz").get_json()["version"], "1.4")
+        self.assertEqual(app_module.VERSION, "1.5")
+        self.assertEqual(self.app.test_client().get("/healthz").get_json()["version"], "1.5")
         for url in ("/share", "/qr", "/admin/report", "/workspace/directory", "/reports/estimates", "/admin/system"):
             self.html(url)

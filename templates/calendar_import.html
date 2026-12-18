@@ -60,7 +60,7 @@
 <section class="card">
   <h2><svg class="i"><use href="#i-link"/></svg> The other way: your tasks in your calendar</h2>
   <p class="muted small">Add this private address to your calendar app to see your TaskFlow deadlines there. When you export that calendar later and import it here, moved TaskFlow events change the due dates of their tasks.</p>
-  <div class="copy-row"><input readonly value="{{ feed }}" id="feedUrl" translate="no"><button class="btn btn-light sm" data-copy="#feedUrl"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div>
+  <div class="copy-row"><input readonly value="{{ feed }}" aria-label="Calendar" id="feedUrl" translate="no"><button class="btn btn-light sm" data-copy="#feedUrl"><svg class="i"><use href="#i-copy"/></svg> Copy</button></div>
 </section>
 {% endif %}
 {% endblock %}

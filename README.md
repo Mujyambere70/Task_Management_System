@@ -1,4 +1,5 @@
-# TaskFlow 1.4 — Team Task Manager with Own Board Columns, Smart Automations, Share Links, QR Codes, Calendar Sync, SCIM and Single Sign-On
+# TaskFlow 1.5 | Team planning and meeting capture
+
 
 A full-stack web application for teams to plan, assign and track work: **several workspaces**, a **live Kanban board
 with your own columns and WIP limits** that **keeps working without internet**, **custom fields**, **automation rules
@@ -22,11 +23,53 @@ Pillow, Service Worker, HTML, CSS and JavaScript**.
 > **Demo data:** built around my real portfolio — Yo Delivery, PyBank, TaskFlow, CalcWise, my Master's studies at
 > Siberian Federal University and my certifications. The teammates and companies are fictional.
 
-### Version numbers
-From this release the versions have clearer names: the first web version is now **1.1**, version 2 is **1.2**,
-version 3 is **1.3** and the present release is **1.4** (the old "version 4" plus its launch part below). Small
-improvements will continue as 1.5, 1.6 …; a future big redesign will start a new series 2.1, 2.2 … All documents use
-the new numbers.
+## TaskFlow 1.5
+
+![TaskFlow board with the two capture tools](screenshots/v5/board-en-1200.png)
+
+| Where | What changed |
+| --- | --- |
+| Board | Scan a photo or review meeting actions in one editable preview. Repeated submissions return the original task IDs. |
+| Task editor | See similar titles before saving. For a repeating task, select people in rotation order. |
+| Task page | Export files as a PDF, summarize a thread after five comments and log Pomodoro sessions. |
+| Reports | Compare checklist and time-based estimates with earlier methods. The weekly email includes key highlights. |
+
+[Project report (PDF)](docs/TaskFlow_Project_Report.pdf) · [Editable report](docs/TaskFlow_Project_Report.docx) · [Schema](docs/diagrams/schema.svg)
+
+### From a board photo to tasks
+
+1. Open the board and choose **Scan Whiteboard / Sticky Notes**. Select a PNG, JPEG or WebP photo.
+2. Choose the OCR language and set the column for each color. Preview and edit the detected titles.
+3. Remove any extra rows and choose **Create tasks**. The batch saves together. Required custom fields need the full editor.
+
+OpenCV and Tesseract run locally. OCR includes English, French and Russian. Images and microphone audio stay on the device.
+Meeting preview sends **transcript text** to TaskFlow for processing. Local dictation depends on browser and language pack support.
+The TXT, SRT and VTT paths work without a microphone. The limits are 40,000 characters and 30 tasks per preview.
+
+![Two notes detected in the browser](screenshots/v5/scan-en-1200.png)
+
+### Working on a task
+
+The Pomodoro timer defaults to 25 minutes of work, a 5-minute break and a 15-minute break after four rounds.
+The server verifies elapsed time before logging a completed block. Reopen the same task after closing a tab to finish a pending block.
+Breaks and cancelled blocks add no minutes. The browser keeps the break count for the current page.
+
+The PDF bundle has a cover, file list, image and document pages, and text or CSV output. Office and archive files are embedded.
+The route limits input to 40 MB and output to 150 pages. PDF pages are rasterized. Readers may hide embedded files.
+
+![Meeting preview](screenshots/v5/meeting-en-1200.png)
+
+| Phone layout | Task page | Estimates |
+| --- | --- | --- |
+| ![Arabic meeting form](screenshots/v5/meeting-ar-390.png) | ![Focus](screenshots/v5/focus-en-390.png) | ![Model comparison](screenshots/v5/estimate-en-390.png) |
+
+### Release checks
+
+The demo benchmark answered 11 of 21 tasks. The new estimate had 28% mean absolute percentage error. The earlier speed-adjusted method had 25%.
+Use local project results to decide how much weight to give the suggested times.
+
+The browser checks covered 49 mobile layouts and 63 axe-core states. See [check logs](docs/checks/) for details. The route crawl checked 4,543 local requests with four access levels and seven languages.
+Use `/healthz` or `/status` to check the installed version. Neither endpoint confirms that a provider is configured.
 
 ## Quick start
 
@@ -46,7 +89,7 @@ A database of version 1.2, 1.3 or 1.4 is upgraded automatically (new tables and 
 
 Demo addresses (`.demo`, `.example`) are never emailed.
 
-## What is new in version 1.4 — the launch part
+## Release history | 1.4 launch
 
 ### Every limitation and future idea of the 1.4 (first part) report — done
 
@@ -119,7 +162,7 @@ Demo addresses (`.demo`, `.example`) are never emailed.
 - **Dark mode** (light / dark / like the device), **command palette** (Ctrl + K) and **keyboard shortcuts**.
 - **Offline page** from the service worker; **/healthz** for the Fly.io health check; **Site admin → System** page.
 
-## Version 1.3 (still inside 1.4)
+## Release history | 1.3
 
 ### The "Future scope" and "Limitations" of the 1.2 report
 
@@ -159,7 +202,7 @@ Demo addresses (`.demo`, `.example`) are never emailed.
 | **Audit log** | Who did what on the whole site, with search |
 | **Overview / Database / Maintenance** | Tables, services, read-only data viewer with CSV, backup, **restore a backup** (type RESTORE), send reminders, clear log, reset demo |
 
-## Version 1.2 (still inside 1.4)
+## Release history | 1.2
 
 | Future scope item | How it works now |
 |---|---|
@@ -263,8 +306,26 @@ The server checks every rule (hidden buttons cannot be bypassed). There is alway
 python -m unittest discover -s tests -v                       # SQLite
 TEST_DATABASE_URL=postgresql://user@host/test_db python -m unittest discover -s tests   # PostgreSQL (empties that database!)
 ```
-**314 tests**, all passing on SQLite and on PostgreSQL (1.1: 44, 1.2: 65, 1.3: 59, 1.4 first part: 81,
-1.4 launch part: 65 in `tests/test_launch.py`).
+**330 tests**, including 16 cases for version 1.5. SQLite skips one PostgreSQL-only test. PostgreSQL skips two file migration tests.
+
+Run the additional checks from the repository root in an isolated environment.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+npm install --prefix /tmp/taskflow-qa axe-core@4.10.2
+pyflakes *.py clients tools tests console_version
+bandit -q -r . -x ./tests
+python tools/collect_strings.py --v5
+python tools/release_check.py
+AXE_JS=/tmp/taskflow-qa/node_modules/axe-core/axe.min.js python tools/a11y_check.py
+QA_THEME=dark AXE_JS=/tmp/taskflow-qa/node_modules/axe-core/axe.min.js python tools/a11y_check.py
+python tools/browser_check.py
+```
+
+The browser script regenerates `screenshots/v5/`. Set `CHROMIUM` to use an installed Chromium binary.
+The role crawler uses a disposable seeded workspace. It checks local pages and their internal links. External sites and sign-in callbacks are excluded.
+
 Launch part tests: rules with two conditions and three actions, old one-action rules, wrong conditions, no loops,
 scheduled rules (once a day, only on their weekday, Run now); Slack / Telegram retries (second try, giving up after 5,
 no bot key, the key never in the log); the weekly report (numbers, demo addresses skipped, Monday once, switch off,
@@ -293,6 +354,10 @@ Users suggest better words at **Suggest a translation**; the site administrator 
 ```
 taskflow/
 ├── app.py               Flask routes: pages, APIs, WebSocket, permissions, CSRF, language, maintenance mode, security headers, gzip
+├── v5_store.py          capture, rotation, focus, summaries, duplicate scores and estimates
+├── v5_views.py          authenticated JSON endpoints and attachment download
+├── v5_pdf.py            in-memory PDF export
+├── page_styles.py       nonce-protected page styles
 ├── launch_store.py      (1.4 launch) rules with conditions / schedules, Slack & Telegram retries, weekly report, share
 │                        links, QR codes, offline moves, calendar push, SCIM, personal estimate, file move, calendar interval
 ├── launch_views.py      (1.4 launch) their pages, /s/ /embed/ /q/, /scim/v2, /api/openapi.json, clients, asset fingerprints
@@ -317,13 +382,13 @@ taskflow/
 ├── demo_data.py         Demo data: 2 workspaces, 7 projects, 59 tasks, 2 sprints, 8 labels, 5 board columns, 4 custom
 │                        fields, 5 rules, 3 templates, 2 saved views, 2 share links, 2 QR codes, resumes
 ├── templates/  static/  Jinja2 pages; CSS (light and dark), JS (app.js, v4.js, launch.js, sw.js, resume-editor.js), PDF fonts (DejaVu)
-├── tests/               314 automated tests (SQLite or PostgreSQL)
+├── tests/               330 automated tests (SQLite or PostgreSQL)
 ├── tools/               string collector, catalog builder, move_files.py
 ├── Dockerfile, fly.toml deployment on Fly.io
 └── console_version/     improved original command-line program
 ```
 
-## Database (39 tables)
+## Database (41 tables)
 `users` · `workspaces` · `memberships` · `projects` · `tasks` · `subtasks` · `comments` · `attachments` · `time_entries` ·
 `notifications` · `events` · `activity` · `password_resets` · `resumes` · `settings` ·
 1.3: `labels` · `task_labels` · `sprints` · `task_deps` · `outbox` · `push_subs` · `ui_overrides` ·
@@ -333,6 +398,11 @@ taskflow/
 `attachments.storage_key`, `users.theme`, `users.digest`, `users.digest_at`, `users.sso_provider`, `users.sso_subject`) ·
 **1.4 launch part:** `share_links` · `qr_codes` · `calendar_links` · `calendar_events` · `scim_keys` · `scim_links`
 (new columns: `automations.conditions`, `automations.actions`, `automations.last_run`)
+
+**1.5** adds `task_imports`, `focus_sessions`, the unique active-session index and `tasks.rotate_assignees`.
+Startup applies changes automatically. Back up the database and any external object storage before an upgrade.
+The administrator export now includes board customization, rules, saved views, sharing records, focus sessions and import tokens.
+It is a logical export. Keep a separate database backup for integration credentials, external objects and recovery.
 
 ## Limitations
 - Real emails still need an email service key (Brevo or SMTP), and Telegram a bot key; without them messages wait in

@@ -13,7 +13,7 @@ Arabic text is joined and ordered right to left with arabic-reshaper and python-
 import io
 import os
 import re
-from xml.sax.saxutils import escape
+from html import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT

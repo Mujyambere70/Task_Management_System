@@ -1,0 +1,38 @@
+<div class="v5-row">
+  <button class="btn btn-light" data-capture="scan">Scan Whiteboard / Sticky Notes</button>
+  <button class="btn btn-light" data-capture="meeting">Meeting notes</button>
+</div>
+<dialog id="capture" aria-labelledby="captureTitle">
+  <div class="v5-row"><h2 id="captureTitle"></h2><button class="btn btn-light" id="dismiss">Close</button></div>
+  <section id="scan">
+    <label>Photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>
+    <div class="v5-row">
+    {% for color,status in [('Yellow','todo'),('Blue','in_progress'),('Pink','review'),('Green','done')] %}
+      <label>{{ color }}<select data-color="{{ color }}" data-status="{{ status }}"></select></label>
+    {% endfor %}
+    <label>OCR<select id="ocr"><option value="eng">English</option><option value="rus">Русский</option><option value="fra">Français</option></select></label>
+    </div>
+    <canvas hidden></canvas>
+  </section>
+  <section id="meeting">
+    <label>Transcript<textarea rows="6" maxlength="40000" id="transcript"></textarea></label>
+    <label>TXT / SRT / VTT<input type="file" accept=".txt,.srt,.vtt" id="subtitle"></label>
+    <button class="btn btn-light" id="dictate" data-stop="{{ 'Stop'|tr }}">Dictate locally</button>
+  </section>
+  <div class="v5-row"><button class="btn btn-primary" id="preview">Preview</button><p role="status" data-empty="{{ 'No tasks found.'|tr }}" data-error="{{ 'Check the preview.'|tr }}" data-busy="{{ 'Processing...'|tr }}" data-local="{{ 'Local dictation unavailable.'|tr }}"></p></div>
+  <form id="importTasks" hidden>
+    <div id="rows"></div><footer><button class="btn btn-primary">Create tasks</button></footer>
+  </form>
+  <template id="candidate">
+    <fieldset class="v5-row">
+      <label>Title<input name="title" minlength="3" maxlength="120" required translate="no"></label>
+      <label>Status<select name="status">{% if custom %}{% for c in custom %}<option translate="no" value="{{ c.id }}" data-base="{{ c.base_status }}">{{ c.name }}</option>{% endfor %}{% else %}{% for k,v in STATUSES %}<option value="{{ k }}">{{ v }}</option>{% endfor %}{% endif %}</select></label>
+      <label>Assignee<select name="assignee_id"><option value="">Unassigned</option>{% for u in users %}<option value="{{ u.id }}" translate="no">{{ u.name }}</option>{% endfor %}</select></label>
+      <label>Priority<select aria-label="Priority" name="priority">{% for k,v in PRIORITIES %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Due date<input name="due_date" type="date"></label>
+      <button type="button" class="btn btn-light">Remove</button>
+    </fieldset>
+  </template>
+</dialog>
+<script nonce="{{ g.csp_nonce }}" defer src="{{ asset('board_scan.js') }}"></script>
+<script nonce="{{ g.csp_nonce }}" defer src="{{ asset('meeting_notes.js') }}"></script>

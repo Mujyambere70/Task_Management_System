@@ -29,7 +29,9 @@ from datetime import date, datetime, timedelta
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from core import TaskError, count_case, now, parse_due, parse_duration
+import json
+from db import identifiers, in_list
+from core import TaskError, now, parse_due, parse_duration
 from db import Database
 from admin_store import AdminMixin
 from files import FilesMixin
@@ -39,6 +41,7 @@ from planning import REPEATS, PlanningMixin
 from resumes import ResumesMixin
 from timetrack import TimeMixin
 from v4_store import V4_SCHEMA, V4Mixin
+from v5_store import V5Mixin, V5_SCHEMA
 from launch_store import LAUNCH_SCHEMA, LaunchMixin
 
 STATUSES = [("todo", "To Do"), ("in_progress", "In Progress"), ("review", "In Review"), ("done", "Done")]
@@ -277,7 +280,7 @@ MIGRATIONS = {
     "tasks": [("workspace_id", "INTEGER"), ("estimate_minutes", "INTEGER"), ("reminded_for", "TEXT NOT NULL DEFAULT ''"),
               # version 1.3
               ("start_date", "TEXT"), ("sprint_id", "INTEGER"), ("repeat", "TEXT NOT NULL DEFAULT ''"),
-              ("repeat_parent", "INTEGER"), ("deleted_at", "TEXT"), ("deleted_by", "INTEGER")],
+              ("rotate_assignees", "TEXT NOT NULL DEFAULT '[]'"), ("repeat_parent", "INTEGER"), ("deleted_at", "TEXT"), ("deleted_by", "INTEGER")],
     "workspaces": [("slack_url", "TEXT NOT NULL DEFAULT ''"), ("telegram_chat", "TEXT NOT NULL DEFAULT ''")],
     "activity": [("workspace_id", "INTEGER")],
     "comments": [("edited_at", "TEXT")],
@@ -323,12 +326,12 @@ def _wake_listeners():
         LIVE_SIGNAL.notify_all()
 
 
-class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, PlanningMixin, AdminMixin, IntegrationsMixin):
+class Store(V5Mixin, LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMixin, PlanningMixin, AdminMixin, IntegrationsMixin):
     def __init__(self, target, driver=None, notifier=None, env=None):
         """target: path of an SQLite file, or a postgresql:// URL."""
         self.env = os.environ if env is None else env
         self.database = Database(target, driver=driver)
-        self.database.init_schema(SCHEMA + V4_SCHEMA + LAUNCH_SCHEMA)
+        self.database.init_schema(SCHEMA + V4_SCHEMA + LAUNCH_SCHEMA + V5_SCHEMA)
         self.is_postgres = self.database.is_postgres
         with self.db() as con:
             for table, cols in MIGRATIONS.items():
@@ -366,7 +369,7 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
                 con.execute("INSERT INTO memberships (workspace_id, user_id, role, created_at) VALUES (?,?,?,?)",
                             (ws, uid, role if role in ROLES else "member", now()))
             for table in ("projects", "tasks", "activity"):
-                con.execute(f"UPDATE {table} SET workspace_id = ? WHERE workspace_id IS NULL", (ws,))
+                con.execute(identifiers("UPDATE {table} SET workspace_id = ? WHERE workspace_id IS NULL", table=table), (ws,))
 
     # ================================================================ activity + live events
     def log(self, con, user_id, action, details="", task_id=None, ws=None, title=None):
@@ -455,9 +458,9 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
     def users(self, ws, active_only=False):
         """People of one workspace, with their role there."""
         sql = ("SELECT u.*, m.role AS ws_role FROM users u JOIN memberships m ON m.user_id = u.id "
-               "WHERE m.workspace_id = ?" + (" AND u.active = 1" if active_only else "") + " ORDER BY lower(u.name)")
+               "WHERE m.workspace_id = ? AND (? = 0 OR u.active = 1) ORDER BY lower(u.name)")
         with self.db() as con:
-            return [dict(r) for r in con.execute(sql, (ws,))]
+            return [dict(r) for r in con.execute(sql, (ws,int(active_only)))]
 
     def all_users(self):
         with self.db() as con:
@@ -566,7 +569,7 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
             con.execute("UPDATE tasks SET deleted_by = NULL WHERE deleted_by = ?", (user_id,))
             con.execute("UPDATE sprints SET created_by = NULL WHERE created_by = ?", (user_id,))
             for table in ("memberships", "time_entries", "notifications", "password_resets", "resumes", "push_subs"):
-                con.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
+                con.execute(identifiers("DELETE FROM {table} WHERE user_id = ?", table=table), (user_id,))
             # workspaces with nobody left are removed with everything in them
             for (ws,) in con.execute("SELECT id FROM workspaces w WHERE NOT EXISTS "
                                      "(SELECT 1 FROM memberships m WHERE m.workspace_id = w.id)").fetchall():
@@ -774,7 +777,7 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
         order = {"settings": "key", "task_labels": "task_id", "task_deps": "task_id",
                  "ui_overrides": "updated_at"}.get(table, "id")
         with self.db() as con:
-            cur = con.execute(f"SELECT * FROM {table} ORDER BY {order} DESC LIMIT ?", (limit,))
+            cur = con.execute(identifiers("SELECT * FROM {table} ORDER BY {order} DESC LIMIT ?", table=table, order=order), (limit,))
             rows = cur.fetchall()
             cols_all = [c[0] for c in cur.description]
             cols = [c for c in cols_all if c not in self.HIDDEN_COLUMNS
@@ -785,12 +788,12 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
                 if table == "settings" and d.get("key") in ("secret_key", "vapid", "logo"):
                     d["value"] = "••••••"
                 out.append([d[c] for c in cols])
-            total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            total = con.execute(identifiers("SELECT COUNT(*) FROM {table}", table=table)).fetchone()[0]
         return cols, out, total
 
     def table_counts(self):
         with self.db() as con:
-            return {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in self.TABLES}
+            return {t: con.execute(identifiers("SELECT COUNT(*) FROM {t}", t=t)).fetchone()[0] for t in self.TABLES}
 
     def clear_activity(self, admin_id, older_than_days=0):
         cutoff = (datetime.now() - timedelta(days=older_than_days)).strftime("%Y-%m-%d %H:%M:%S")
@@ -817,19 +820,19 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
             for t in ["password_resets", "events", "notifications", "time_entries", "attachments", "subtasks",
                       "comments", "activity", "task_labels", "task_deps", "tasks", "sprints", "labels", "projects",
                       "memberships", "workspaces", "resumes", "outbox", "push_subs", "ui_overrides", "users"]:
-                con.execute(f"DELETE FROM {t}")
+                con.execute(identifiers("DELETE FROM {t}", t=t))
             con.execute("DELETE FROM settings WHERE key NOT IN ('secret_key', 'vapid')")
 
     # ================================================================ projects
     def projects(self, ws, include_archived=False):
-        sql = (f"SELECT p.*, o.name AS owner_name, "
-               f"(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS total, "
-               f"(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'done') AS done "
-               f"FROM projects p LEFT JOIN users o ON o.id = p.created_by WHERE p.workspace_id = ? "
-               f"{'' if include_archived else 'AND p.archived = 0'} ORDER BY p.archived, lower(p.name)")
+        sql = ("SELECT p.*, o.name AS owner_name, "
+               "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS total, "
+               "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'done') AS done "
+               "FROM projects p LEFT JOIN users o ON o.id = p.created_by WHERE p.workspace_id = ? "
+               "AND (? = 1 OR p.archived = 0) ORDER BY p.archived, lower(p.name)")
         with self.db() as con:
             out = []
-            for r in con.execute(sql, (ws,)):
+            for r in con.execute(sql, (ws,int(include_archived))):
                 d = dict(r)
                 d["progress"] = round(d["done"] / d["total"] * 100) if d["total"] else 0
                 out.append(d)
@@ -940,25 +943,7 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
 
     def create_task(self, user_id, ws, fields):
         with self.db() as con:
-            f = self._check_task_fields(con, ws, fields)
-            if f["due_date"] and f["due_date"] < date.today().isoformat() and not fields.get("_import"):
-                raise TaskError("Due date cannot be in the past.")
-            ts = now()
-            cur = con.execute(
-                "INSERT INTO tasks (project_id, title, description, status, priority, assignee_id, created_by, "
-                "due_date, created_at, updated_at, completed_at, workspace_id, estimate_minutes, start_date, sprint_id, "
-                "repeat) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (f["project_id"], f["title"], f["description"], f["status"], f["priority"], f["assignee_id"],
-                 user_id, f["due_date"], ts, ts, ts if f["status"] == "done" else None, ws, f["estimate_minutes"],
-                 f["start_date"], f["sprint_id"], f["repeat"]))
-            tid = cur.lastrowid
-            if "labels" in fields:
-                self.set_task_labels(con, ws, tid, fields.get("labels"))
-            self.log(con, user_id, "task_created", f["title"], tid, ws=ws, title=f["title"])
-            if f["assignee_id"] and f["assignee_id"] != user_id:
-                self._notify_assigned(con, user_id, f["assignee_id"], tid, f["title"], ws)
-            self.notify_mentions(con, user_id, ws, tid, f["title"], f["description"])
-            return tid
+            return self.insert_task(con, user_id, ws, fields)
 
     def update_task(self, user_id, ws, task_id, fields):
         with self.db() as con:
@@ -966,6 +951,7 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
             if not old:
                 raise TaskError("Task not found.")
             f = self._check_task_fields(con, ws, fields)
+            pool = self.rotation(con, ws, fields) if "rotate_assignees" in fields else json.loads(old["rotate_assignees"])
             completed = old["completed_at"]
             if f["status"] == "done" and old["status"] != "done":
                 self._check_not_blocked(con, task_id)
@@ -974,10 +960,10 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
                 completed = None
             con.execute("UPDATE tasks SET project_id=?, title=?, description=?, status=?, priority=?, assignee_id=?, "
                         "due_date=?, updated_at=?, completed_at=?, estimate_minutes=?, start_date=?, sprint_id=?, "
-                        "repeat=? WHERE id=?",
+                        "repeat=?, rotate_assignees=? WHERE id=? AND workspace_id=?",
                         (f["project_id"], f["title"], f["description"], f["status"], f["priority"],
                          f["assignee_id"], f["due_date"], now(), completed, f["estimate_minutes"], f["start_date"],
-                         f["sprint_id"], f["repeat"], task_id))
+                         f["sprint_id"], f["repeat"], json.dumps(pool if f["repeat"] else []), task_id, ws))
             if "labels" in fields:
                 self.set_task_labels(con, ws, task_id, fields.get("labels"))
             if f["status"] == "done" and old["status"] != "done":
@@ -999,8 +985,9 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
                 return
             if status == "done":
                 self._check_not_blocked(con, task_id)
-            con.execute("UPDATE tasks SET status = ?, updated_at = ?, completed_at = ? WHERE id = ?",
-                        (status, now(), now() if status == "done" else None, task_id))
+            if not con.execute("UPDATE tasks SET status = ?, updated_at = ?, completed_at = ? WHERE id = ? AND workspace_id=? AND status=?",
+                        (status, now(), now() if status == "done" else None, task_id, ws, old["status"])).rowcount:
+                raise TaskError("Check the preview.")
             self.log(con, user_id, "task_completed" if status == "done" else "status_changed",
                      f"{STATUS_NAMES[old['status']]} → {STATUS_NAMES[status]}", task_id, ws=ws, title=old["title"])
             if status == "done":
@@ -1188,18 +1175,16 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
         ids = [int(i) for i in task_ids if str(i).isdigit()]
         if not ids:
             raise TaskError("Select at least one task.")
-        marks = ",".join("?" * len(ids))
-        scope = f"workspace_id = ? AND id IN ({marks})"
         with self.db() as con:
             if action == "delete":
-                found = [r[0] for r in con.execute(f"SELECT id FROM tasks WHERE {scope}", [ws] + ids)]
+                found = [r[0] for r in con.execute(in_list("SELECT id FROM tasks WHERE workspace_id = ? AND id IN ({ids})", ids), [ws] + ids)]
                 for tid in found:
                     self._to_trash(con, admin_id, ws, tid)
                 n = len(found)
                 self.log(con, admin_id, "bulk_update", f"deleted {n} tasks", ws=ws)
                 return n
             if action == "status" and value in STATUS_NAMES:
-                becoming_done = [r[0] for r in con.execute(f"SELECT id FROM tasks WHERE {scope} AND status != 'done'",
+                becoming_done = [r[0] for r in con.execute(in_list("SELECT id FROM tasks WHERE workspace_id = ? AND id IN ({ids}) AND status != 'done'", ids),
                                                            [ws] + ids)] if value == "done" else []
                 blocked = {r[0] for r in con.execute(
                     "SELECT d.task_id FROM task_deps d JOIN tasks b ON b.id = d.blocked_by "
@@ -1207,17 +1192,15 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
                 ids = [i for i in ids if i not in blocked]
                 if not ids:
                     raise TaskError("These tasks wait for other tasks. Finish those first.")
-                marks = ",".join("?" * len(ids))
-                scope = f"workspace_id = ? AND id IN ({marks})"
-                n = con.execute(f"UPDATE tasks SET status = ?, updated_at = ?, completed_at = "
-                                f"CASE WHEN ? = 'done' THEN COALESCE(completed_at, ?) ELSE NULL END "
-                                f"WHERE {scope}", [value, now(), value, now(), ws] + ids).rowcount
+                n = con.execute(in_list("UPDATE tasks SET status = ?, updated_at = ?, completed_at = "
+                                "CASE WHEN ? = 'done' THEN COALESCE(completed_at, ?) ELSE NULL END "
+                                "WHERE workspace_id = ? AND id IN ({ids})", ids), [value, now(), value, now(), ws] + ids).rowcount
                 for tid in becoming_done:
                     if tid not in blocked:
                         self._after_done(con, admin_id, tid)
                 detail = f"{n} tasks → {STATUS_NAMES[value]}"
             elif action == "priority" and value in PRIORITY_NAMES:
-                n = con.execute(f"UPDATE tasks SET priority = ?, updated_at = ? WHERE {scope}",
+                n = con.execute(in_list("UPDATE tasks SET priority = ?, updated_at = ? WHERE workspace_id = ? AND id IN ({ids})", ids),
                                 [value, now(), ws] + ids).rowcount
                 detail = f"{n} tasks → priority {PRIORITY_NAMES[value]}"
             elif action == "assignee":
@@ -1226,7 +1209,7 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
                                            "WHERE u.id = ? AND u.active = 1 AND m.workspace_id = ?",
                                            (uid, ws)).fetchone():
                     raise TaskError("The selected person does not exist.")
-                n = con.execute(f"UPDATE tasks SET assignee_id = ?, updated_at = ? WHERE {scope}",
+                n = con.execute(in_list("UPDATE tasks SET assignee_id = ?, updated_at = ? WHERE workspace_id = ? AND id IN ({ids})", ids),
                                 [uid, now(), ws] + ids).rowcount
                 detail = f"{n} tasks reassigned"
             else:
@@ -1249,29 +1232,23 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
 
     def stats(self, ws, user_id=None, today=None):
         today = (today or date.today()).isoformat()
-        where = ["t.workspace_id = ?", "(p.archived IS NULL OR p.archived = 0)"]
-        args = [ws]
-        if user_id:
-            where.append("t.assignee_id = ?")
-            args.append(user_id)
-        cond = " AND ".join(where)
-        join = " LEFT JOIN projects p ON p.id = t.project_id "
+        args = [ws, user_id or 0, user_id or 0]
         with self.db() as con:
-            r = con.execute(f"""SELECT COUNT(*) AS total,
-                    {count_case("t.status = 'done'")} AS done,
-                    {count_case("t.status != 'done' AND t.due_date < ?")} AS overdue,
-                    {count_case("t.status != 'done' AND t.due_date = ?")} AS due_today,
-                    {count_case("t.status = 'in_progress'")} AS in_progress
-                FROM tasks t {join} WHERE {cond}""", [today, today] + args).fetchone()
+            r = con.execute("""SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END), 0) AS done,
+                    COALESCE(SUM(CASE WHEN t.status != 'done' AND t.due_date < ? THEN 1 ELSE 0 END), 0) AS overdue,
+                    COALESCE(SUM(CASE WHEN t.status != 'done' AND t.due_date = ? THEN 1 ELSE 0 END), 0) AS due_today,
+                    COALESCE(SUM(CASE WHEN t.status = 'in_progress' THEN 1 ELSE 0 END), 0) AS in_progress
+                FROM tasks t LEFT JOIN projects p ON p.id=t.project_id WHERE t.workspace_id=? AND COALESCE(p.archived,0)=0 AND (?=0 OR t.assignee_id=?)""", [today, today] + args).fetchone()
             s = {k: (r[k] or 0) for k in r.keys()}
             s["open"] = s["total"] - s["done"]
             s["completion"] = round(s["done"] / s["total"] * 100) if s["total"] else 0
             by_status = dict.fromkeys(STATUS_NAMES, 0)
-            for row in con.execute(f"SELECT t.status, COUNT(*) FROM tasks t {join} WHERE {cond} GROUP BY t.status", args):
+            for row in con.execute("SELECT t.status, COUNT(*) FROM tasks t LEFT JOIN projects p ON p.id=t.project_id WHERE t.workspace_id=? AND COALESCE(p.archived,0)=0 AND (?=0 OR t.assignee_id=?) GROUP BY t.status", args):
                 by_status[row[0]] = row[1]
             s["by_status"] = by_status
             by_priority = dict.fromkeys(PRIORITY_NAMES, 0)
-            for row in con.execute(f"SELECT t.priority, COUNT(*) FROM tasks t {join} WHERE {cond} "
+            for row in con.execute("SELECT t.priority, COUNT(*) FROM tasks t LEFT JOIN projects p ON p.id=t.project_id WHERE t.workspace_id=? AND COALESCE(p.archived,0)=0 AND (?=0 OR t.assignee_id=?) "
                                    "AND t.status != 'done' GROUP BY t.priority", args):
                 by_priority[row[0]] = row[1]
             s["by_priority"] = by_priority
@@ -1293,11 +1270,11 @@ class Store(LaunchMixin, V4Mixin, FilesMixin, TimeMixin, NoticesMixin, ResumesMi
         today = (today or date.today()).isoformat()
         with self.db() as con:
             total = con.execute("SELECT COUNT(*) FROM tasks WHERE workspace_id = ?", (ws,)).fetchone()[0]
-            rows = con.execute(f"""SELECT u.id, u.name, u.email, u.color, u.job_title, u.active, u.role AS site_role,
+            rows = con.execute("""SELECT u.id, u.name, u.email, u.color, u.job_title, u.active, u.role AS site_role,
                     m.role,
                     COUNT(t.id) AS assigned,
-                    {count_case("t.status = 'done'")} AS done,
-                    {count_case("t.status != 'done' AND t.due_date < ?")} AS overdue
+                    COALESCE(SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END), 0) AS done,
+                    COALESCE(SUM(CASE WHEN t.status != 'done' AND t.due_date < ? THEN 1 ELSE 0 END), 0) AS overdue
                 FROM memberships m JOIN users u ON u.id = m.user_id
                 LEFT JOIN tasks t ON t.assignee_id = u.id AND t.workspace_id = m.workspace_id
                 WHERE m.workspace_id = ?

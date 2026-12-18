@@ -1,0 +1,8 @@
+opencv.js               OpenCV.js 4.10.0, build of the npm package @techstark/opencv-js 4.10.0-release.1
+                        Apache License 2.0 - https://github.com/TechStark/opencv-js / https://opencv.org/license/
+tess/tesseract.min.js   tesseract.js 5.1.1 - Apache License 2.0 - https://github.com/naptha/tesseract.js
+tess/worker.min.js      (same package)
+tess/core/*             tesseract.js-core 5.1.1 (Tesseract OCR compiled to WebAssembly) - Apache License 2.0
+                        https://github.com/naptha/tesseract.js-core
+tess/lang/*.traineddata.gz   Tesseract trained data 4.0.0_best_int for English, Russian and French,
+                        from the npm packages @tesseract.js-data/eng, rus, fra - Apache License 2.0

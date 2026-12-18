@@ -42,7 +42,7 @@
         <label class="rz-label">Accent color</label>
         <div class="accent-row">
           {% for col in ['#4f46e5', '#0f766e', '#0369a1', '#b91c1c', '#c2410c', '#7c3aed', '#be185d', '#1f2937'] %}
-          <button type="button" class="accent-dot" data-accent="{{ col }}" style="background:{{ col }}" aria-label="{{ col }}"></button>{% endfor %}
+          <button type="button" class="accent-dot" data-accent="{{ col }}" data-tf-css="background:{{ col }}" aria-label="{{ col }}"></button>{% endfor %}
           <input type="color" data-set="accent" value="{{ r.accent }}" aria-label="Accent color">
         </div>
         <div class="row2">
@@ -100,6 +100,6 @@
     </div>
   </div>
 </div>
-<script type="application/json" id="rzData">{{ {'content': c, 'schema': schema, 'strings': strings}|tojson }}</script>
+<script nonce="{{ g.csp_nonce }}" type="application/json" id="rzData">{{ {'content': c, 'schema': schema, 'strings': strings}|tojson }}</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='resume-editor.js') }}"></script>{% endblock %}
+{% block scripts %}<script nonce="{{ g.csp_nonce }}" src="{{ url_for('static', filename='resume-editor.js') }}"></script>{% endblock %}

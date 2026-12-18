@@ -9,7 +9,7 @@ Data is kept in two plain text files next to the program:
     tasks.txt  username;title;description;due_date;assigned_date;completed
 
 Run:  python task_manager.py
-First login (if user.txt does not exist yet):  admin / password
+On first use, set a password for the admin account.
 """
 
 import getpass
@@ -27,7 +27,6 @@ TASK_FILE = "tasks.txt"
 TASK_REPORT = "task_overview.txt"
 USER_REPORT = "user_overview.txt"
 ADMIN = "admin"
-DEFAULT_ADMIN_PASSWORD = "password"
 MIN_PASSWORD_LENGTH = 6
 
 
@@ -130,7 +129,9 @@ class TaskManager:
     # ----- files
     def load(self):
         if not os.path.exists(self.path(USER_FILE)):
-            self.users = {ADMIN: hash_password(DEFAULT_ADMIN_PASSWORD)}
+            initial = ask_password("Create admin password: ")
+            self._check_new_password(initial, ask_password("Confirm password: "))
+            self.users = {ADMIN: hash_password(initial)}
             self.save_users()
         else:
             self.users = {}
@@ -439,9 +440,6 @@ def menu_statistics(tm):
 def main(folder="."):
     tm = TaskManager(folder)
     user = login_screen(tm)
-    if user == ADMIN and tm.login(ADMIN, DEFAULT_ADMIN_PASSWORD):
-        print("Tip: you are using the default admin password. Change it with 'cp'.")
-
     while True:
         options = ["a  - Add a task", "va - View all tasks", "vm - View my tasks",
                    "vo - View overdue tasks", "cp - Change my password"]

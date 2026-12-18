@@ -342,8 +342,10 @@ class TestIntegrations(V3):
         guest = self.app.test_client()
         m = guest.get("/manifest.webmanifest").get_json()
         self.assertEqual(m["display"], "standalone")
-        self.assertEqual(guest.get("/sw.js").headers["Service-Worker-Allowed"], "/")
-        self.assertEqual(guest.get("/brand/logo.png").mimetype, "image/png")
+        with guest.get("/sw.js") as response:
+            self.assertEqual(response.headers["Service-Worker-Allowed"], "/")
+        with guest.get("/brand/logo.png") as logo:
+            self.assertEqual(logo.mimetype, "image/png")
 
     def test_outbox_and_test_email(self):
         self.post("/admin/outbox", {"to": "someone@taskflow.demo"})

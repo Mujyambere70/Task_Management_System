@@ -15,7 +15,7 @@
     <h2><a href="{{ url_for('sprint_page', sprint_id=s.id) }}" translate="no">{{ s.name }}</a></h2>
     {% if s.goal %}<p class="muted" translate="no">{{ s.goal }}</p>{% endif %}
     <div class="proj-stats"><span><b>{{ s.total }}</b> tasks</span><span><b>{{ s.done }}</b> done</span><span><b>{{ s.percent }}%</b></span></div>
-    <div class="progress"><i style="width:{{ s.percent }}%"></i></div>
+    <div class="progress"><i data-tf-css="width:{{ s.percent }}%"></i></div>
     <div class="proj-actions"><a class="btn btn-light sm" href="{{ url_for('sprint_page', sprint_id=s.id) }}">Open sprint</a>
       <a class="btn btn-ghost sm" href="{{ url_for('board', sprint=s.id) }}">Board</a></div>
   </section>
@@ -31,8 +31,8 @@
   <div class="vbars">
     {% for v in velocity.sprints %}
     <div class="vbar" title="{{ v.name }}: {{ v.tasks }} / {{ v.planned }}">
-      <div class="vcol"><i class="planned" style="height:{{ (v.planned / ([velocity.max, v.planned]|max) * 100)|round|int }}%"></i>
-        <i class="done" style="height:{{ (v.tasks / ([velocity.max, v.planned]|max) * 100)|round|int }}%"></i></div>
+      <div class="vcol"><i class="planned" data-tf-css="height:{{ (v.planned / ([velocity.max, v.planned]|max) * 100)|round|int }}%"></i>
+        <i class="done" data-tf-css="height:{{ (v.tasks / ([velocity.max, v.planned]|max) * 100)|round|int }}%"></i></div>
       <b>{{ v.tasks }}</b><small translate="no">{{ v.name }}</small>
     </div>
     {% endfor %}

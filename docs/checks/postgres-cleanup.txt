@@ -1,0 +1,71 @@
+test_at_most_ten_files (test_v2.TestFiles.test_at_most_ten_files) ... ok
+test_path_in_name_is_removed (test_v2.TestFiles.test_path_in_name_is_removed) ... ok
+test_pdf_download_and_text_attachment (test_v2.TestFiles.test_pdf_download_and_text_attachment) ... ok
+test_people_of_other_workspaces_cannot_download (test_v2.TestFiles.test_people_of_other_workspaces_cannot_download) ... ok
+test_upload_download_delete (test_v2.TestFiles.test_upload_download_delete) ... ok
+test_wrong_files_are_refused (test_v2.TestFiles.test_wrong_files_are_refused) ... ok
+test_browser_language_for_visitors (test_v2.TestLanguages.test_browser_language_for_visitors) ... ok
+test_catalogs_translate_the_main_pages (test_v2.TestLanguages.test_catalogs_translate_the_main_pages) ... ok
+test_every_page_in_every_language (test_v2.TestLanguages.test_every_page_in_every_language) ... ok
+test_hours_in_every_language (test_v2.TestLanguages.test_hours_in_every_language) ... ok
+test_language_switch_and_rtl (test_v2.TestLanguages.test_language_switch_and_rtl) ... ok
+test_notifications_in_the_language_of_the_person (test_v2.TestLanguages.test_notifications_in_the_language_of_the_person) ... ok
+test_resume_headings_in_the_resume_language (test_v2.TestLanguages.test_resume_headings_in_the_resume_language) ... ok
+test_translated_text_does_not_stick_to_the_template (test_v2.TestLanguages.test_translated_text_does_not_stick_to_the_template)
+Jinja may compute a filter on a constant once and keep the result: the language must still change. ... ok
+test_events_need_login (test_v2.TestLiveEvents.test_events_need_login) ... ok
+test_events_reach_the_workspace_only (test_v2.TestLiveEvents.test_events_reach_the_workspace_only) ... ok
+test_personal_notification_event (test_v2.TestLiveEvents.test_personal_notification_event) ... ok
+test_websocket_route_exists (test_v2.TestLiveEvents.test_websocket_route_exists) ... ok
+test_expired_link (test_v2.TestPasswordResetAnd2FA.test_expired_link) ... ok
+test_reset_by_email_works_once (test_v2.TestPasswordResetAnd2FA.test_reset_by_email_works_once) ... ok
+test_reset_for_unknown_or_demo_email_sends_nothing (test_v2.TestPasswordResetAnd2FA.test_reset_for_unknown_or_demo_email_sends_nothing) ... ok
+test_site_admin_can_reset_2fa (test_v2.TestPasswordResetAnd2FA.test_site_admin_can_reset_2fa) ... ok
+test_two_factor_login (test_v2.TestPasswordResetAnd2FA.test_two_factor_login) ... ok
+test_assigning_a_task_notifies_and_emails (test_v2.TestRemindersAndNotifications.test_assigning_a_task_notifies_and_emails) ... ok
+test_bell_and_notifications_page (test_v2.TestRemindersAndNotifications.test_bell_and_notifications_page) ... ok
+test_cron_endpoint_needs_the_key (test_v2.TestRemindersAndNotifications.test_cron_endpoint_needs_the_key) ... ok
+test_demo_addresses_are_never_emailed (test_v2.TestRemindersAndNotifications.test_demo_addresses_are_never_emailed) ... ok
+test_done_tasks_get_no_reminder (test_v2.TestRemindersAndNotifications.test_done_tasks_get_no_reminder) ... ok
+test_email_can_be_switched_off (test_v2.TestRemindersAndNotifications.test_email_can_be_switched_off) ... ok
+test_mentions_in_comments (test_v2.TestRemindersAndNotifications.test_mentions_in_comments) ... ok
+test_reminder_one_day_before_once (test_v2.TestRemindersAndNotifications.test_reminder_one_day_before_once) ... ok
+test_reminder_settings (test_v2.TestRemindersAndNotifications.test_reminder_settings) ... ok
+test_at_most_ten_resumes (test_v2.TestResumes.test_at_most_ten_resumes) ... ok
+test_duplicate_export_import (test_v2.TestResumes.test_duplicate_export_import) ... ok
+test_editor_errors (test_v2.TestResumes.test_editor_errors) ... ok
+test_explore_search (test_v2.TestResumes.test_explore_search) ... ok
+test_html_in_resume_is_escaped (test_v2.TestResumes.test_html_in_resume_is_escaped) ... ok
+test_new_resume_starts_from_profile (test_v2.TestResumes.test_new_resume_starts_from_profile) ... ok
+test_others_cannot_edit (test_v2.TestResumes.test_others_cannot_edit) ... ok
+test_photo_is_cut_to_a_square (test_v2.TestResumes.test_photo_is_cut_to_a_square) ... ok
+test_rtl_resume (test_v2.TestResumes.test_rtl_resume) ... ok
+test_save_from_the_editor (test_v2.TestResumes.test_save_from_the_editor) ... ok
+test_site_admin_can_remove_a_public_resume (test_v2.TestResumes.test_site_admin_can_remove_a_public_resume) ... ok
+test_views_are_counted_for_visitors_only (test_v2.TestResumes.test_views_are_counted_for_visitors_only) ... ok
+test_visibility (test_v2.TestResumes.test_visibility) ... ok
+test_burndown_numbers (test_v2.TestTimeTracking.test_burndown_numbers) ... ok
+test_forgotten_timer_counts_at_most_12_hours (test_v2.TestTimeTracking.test_forgotten_timer_counts_at_most_12_hours) ... ok
+test_log_time_by_hand (test_v2.TestTimeTracking.test_log_time_by_hand) ... ok
+test_only_own_entries_can_be_deleted_by_members (test_v2.TestTimeTracking.test_only_own_entries_can_be_deleted_by_members) ... ok
+test_parse_duration (test_v2.TestTimeTracking.test_parse_duration) ... ok
+test_reports_page_with_options (test_v2.TestTimeTracking.test_reports_page_with_options) ... ok
+test_starting_a_second_timer_stops_the_first (test_v2.TestTimeTracking.test_starting_a_second_timer_stops_the_first) ... ok
+test_time_report_and_csv (test_v2.TestTimeTracking.test_time_report_and_csv) ... ok
+test_timer_start_stop (test_v2.TestTimeTracking.test_timer_start_stop) ... ok
+test_create_and_switch_workspace (test_v2.TestWorkspaces.test_create_and_switch_workspace) ... ok
+test_data_of_workspaces_is_separate (test_v2.TestWorkspaces.test_data_of_workspaces_is_separate) ... ok
+test_invite_link_for_existing_account (test_v2.TestWorkspaces.test_invite_link_for_existing_account) ... ok
+test_invite_link_for_new_person (test_v2.TestWorkspaces.test_invite_link_for_new_person) ... ok
+test_invite_works_when_sign_up_is_closed (test_v2.TestWorkspaces.test_invite_works_when_sign_up_is_closed) ... ok
+test_leave_and_last_admin (test_v2.TestWorkspaces.test_leave_and_last_admin) ... ok
+test_link_to_task_of_other_workspace_switches (test_v2.TestWorkspaces.test_link_to_task_of_other_workspace_switches) ... ok
+test_new_invite_link_stops_the_old_one (test_v2.TestWorkspaces.test_new_invite_link_stops_the_old_one) ... ok
+test_remove_member_unassigns_tasks (test_v2.TestWorkspaces.test_remove_member_unassigns_tasks) ... ok
+test_version1_database_is_moved_into_a_workspace (test_v2.TestWorkspaces.test_version1_database_is_moved_into_a_workspace) ... ok
+test_workspace_settings_and_delete (test_v2.TestWorkspaces.test_workspace_settings_and_delete) ... ok
+
+----------------------------------------------------------------------
+Ran 65 tests in 236.999s
+
+OK

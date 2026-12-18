@@ -78,6 +78,7 @@ class Base(unittest.TestCase):
         self.app = create_app(target(self.seed), seed=self.seed, testing=True, notifier=self.mail, driver=DRIVER,
                               env=dict(self.env))
         self.store = self.app.store
+        self.addCleanup(self.store.database.close)
         self.c = self.app.test_client()
 
     # ---------------------------------------------------------------- helpers
@@ -92,7 +93,10 @@ class Base(unittest.TestCase):
         client = client or self.c
         data = dict(data or {})
         data["csrf_token"] = self.token(client)
-        return client.post(url, data=data, **kw)
+        response = client.post(url, data=data, **kw)
+        if kw.get("content_type") == "multipart/form-data":
+            self.addCleanup(response.request.environ["wsgi.input"].close)
+        return response
 
     def post_json(self, url, payload, client=None):
         client = client or self.c

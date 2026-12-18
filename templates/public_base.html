@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 {% block head %}{% endblock %}
+<link rel="stylesheet" href="{{ asset('v5.css') }}">
 </head>
 <body class="public {% block body_class %}{% endblock %}">
 {% include "_icons.html" %}
@@ -31,8 +32,8 @@
 {% endwith %}
 <main class="pub-main">{% block content %}{% endblock %}</main>
 <footer class="pub-foot no-print">TaskFlow · Designed &amp; developed by <a href="{{ url_for('about') }}">Jean Michel Mujyambere</a> · <a href="https://github.com/Mujyambere70" target="_blank" rel="noopener">GitHub</a></footer>
-<script>window.TF = {{ {'lang': lang, 'csrf': csrf_token, 'strings': {'Copied!': 'Copied!'|tr}}|tojson }};</script>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script nonce="{{ g.csp_nonce }}">window.TF = {{ {'lang': lang, 'csrf': csrf_token, 'strings': {'Copied!': 'Copied!'|tr}}|tojson }};</script>
+<script nonce="{{ g.csp_nonce }}" src="{{ url_for('static', filename='app.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

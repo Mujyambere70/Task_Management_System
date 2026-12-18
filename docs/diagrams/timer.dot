@@ -1,0 +1,12 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+
+ "Start work" -> "Check existing timers" -> "Save session token";
+ "Save session token" -> "Count down from deadline" -> gate;
+ gate[shape=diamond,label="Elapsed?"]; gate -> "Count down from deadline" [label="  No"];
+ gate -> "Claim finish" [label="  Yes"]; "Claim finish" -> "Write one time entry" -> "Chime and start break";
+ "Count down from deadline" -> "Cancel without logging" [label="  Stop"];
+
+}

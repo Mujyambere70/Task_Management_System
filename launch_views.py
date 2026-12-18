@@ -65,7 +65,7 @@ def openapi(base):
     tid = [{"name": "task_id", "in": "path", "required": True, "schema": {"type": "integer"}}]
     return {
         "openapi": "3.0.3",
-        "info": {"title": "TaskFlow REST API", "version": "1.4",
+        "info": {"title": "TaskFlow REST API", "version": "1.5",
                  "description": "Personal keys are made on the API keys page. Send them as Authorization: Bearer tf_... "
                                 "A key works for one workspace; at most 120 requests per minute."},
         "servers": [{"url": base + "/api/v1"}],

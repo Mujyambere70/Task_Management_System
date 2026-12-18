@@ -1,0 +1,1 @@
+36 release strings per catalog. Missing []

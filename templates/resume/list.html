@@ -27,7 +27,7 @@
         <a class="btn btn-light sm" href="{{ url_for('resume_public', slug=r.slug) }}" target="_blank"><svg class="i"><use href="#i-eye"/></svg> View</a>
         <form method="post" action="{{ url_for('resume_duplicate', resume_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-ghost sm"><svg class="i"><use href="#i-copy"/></svg> Duplicate</button></form>
         <a class="btn btn-ghost sm" href="{{ url_for('resume_export', resume_id=r.id) }}"><svg class="i"><use href="#i-download"/></svg> JSON</a>
-        <form method="post" action="{{ url_for('resume_delete', resume_id=r.id) }}" data-confirm="Delete this resume? The link stops working."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-danger-ghost sm"><svg class="i"><use href="#i-trash"/></svg></button></form>
+        <form method="post" action="{{ url_for('resume_delete', resume_id=r.id) }}" data-confirm="Delete this resume? The link stops working."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button aria-label="Delete" class="btn btn-danger-ghost sm"><svg class="i"><use href="#i-trash"/></svg></button></form>
       </div>
     </div>
   </section>

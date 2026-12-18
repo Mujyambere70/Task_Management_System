@@ -15,12 +15,33 @@ Why: free web hosts (e.g. Render free plan) delete the local disk at every resta
 so an SQLite file there is reset again and again. A PostgreSQL database keeps the data.
 """
 
+import logging
 import queue
 import re
 import sqlite3
 import time
 from contextlib import contextmanager
 from decimal import Decimal
+
+
+def identifiers(statement, **names):
+    """Quote schema names from internal allowlists. Bind all values separately."""
+    def quote(name):
+        if not re.fullmatch(r"[a-z_][a-z0-9_]*", name):
+            raise ValueError("Invalid SQL identifier")
+        return '"' + name + '"'
+
+    return statement.format_map({
+        k: ", ".join(map(quote, v)) if isinstance(v, list) else quote(v)
+        for k, v in names.items()
+    })
+
+
+def in_list(statement, ids):
+    """Expand a list to placeholders without interpolating any data."""
+    if not ids:
+        raise ValueError("Expected at least one id")
+    return statement.replace("{ids}", ",".join("?" for _ in ids))
 
 
 def is_postgres_url(url):
@@ -149,8 +170,8 @@ class PgConnection:
 
     def reset_sequence(self, table):
         cur = self.raw.cursor()
-        cur.execute(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
-                    f"COALESCE((SELECT MAX(id) FROM {table}), 0) + 1, false)")
+        cur.execute(identifiers("SELECT setval(pg_get_serial_sequence(%s, 'id'), "
+                                "COALESCE((SELECT MAX(id) FROM {table}), 0) + 1, false)", table=table), (table,))
 
 
 class SqliteConnection:
@@ -238,7 +259,7 @@ class Database:
         try:
             raw.close()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
 
     def _release(self, conn, healthy):
         if not self.is_postgres or not healthy:
@@ -248,6 +269,14 @@ class Database:
             self._pool.put_nowait((conn.raw, time.time()))
         except queue.Full:
             self._discard(conn.raw)
+
+    def close(self):
+        while True:
+            try:
+                raw,_ = self._pool.get_nowait()
+            except queue.Empty:
+                return
+            self._discard(raw)
 
     @contextmanager
     def connect(self):
@@ -270,7 +299,7 @@ class Database:
             try:
                 fn()
             except Exception:                           # an alert must never break a payment
-                pass
+                logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
 
     def describe(self):
         if not self.is_postgres:

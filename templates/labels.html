@@ -10,7 +10,7 @@
   <div class="card-head"><h2>Labels of this workspace</h2><span class="muted small">{{ labels|length }}</span></div>
   <ul class="label-list">
   {% for lb in labels %}
-    <li><span class="label-chip" style="--c: {{ lb.color }}" translate="no">{{ lb.name }}</span>
+    <li><span class="label-chip" data-tf-css="--c: {{ lb.color }}" translate="no">{{ lb.name }}</span>
       <a class="small" href="{{ url_for('task_list', label=lb.id) }}">{{ '{0} tasks'|tr|replace('{0}', lb.uses) }}</a>
       {% if admin %}
       <form method="post" class="label-edit"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ lb.id }}">

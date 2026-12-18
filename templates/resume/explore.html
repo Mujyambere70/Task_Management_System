@@ -14,7 +14,7 @@
 </section>
 <div class="cv-cards">
   {% for x in cards %}
-  <a class="card cv-card" href="{{ url_for('resume_public', slug=x.r.slug) }}" style="--accent: {{ x.r.accent }}">
+  <a class="card cv-card" href="{{ url_for('resume_public', slug=x.r.slug) }}" data-tf-css="--accent: {{ x.r.accent }}">
     <div class="cv-card-top">
       {% if x.photo %}<img src="{{ x.photo }}" alt="" loading="lazy">{% else %}<span class="cv-initials">{{ x.c.name|initials }}</span>{% endif %}
       <div><b translate="no">{{ x.c.name }}</b><small translate="no">{{ x.c.headline }}</small></div>

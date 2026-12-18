@@ -1,0 +1,9 @@
+en 1200 checked []
+en 390 checked []
+ru 390 checked []
+fr 390 checked []
+es 390 checked []
+ar 390 checked []
+zh 390 checked []
+rw 390 checked []
+49 mobile layouts

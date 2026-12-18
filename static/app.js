@@ -81,7 +81,7 @@
   const pushState = document.getElementById('pushState');
   // ----- 1.4 launch part: board moves made without internet wait in this browser and are sent when it is back
   const offlineQueue = {
-    key: 'tf-offline-moves',
+    key: ["tf-offline-moves",document.body.dataset.me,document.querySelector("meta[name=workspace]")?.content].join(":"),
     read() { try { return JSON.parse(localStorage.getItem(this.key) || '[]'); } catch (e) { return []; } },
     write(list) { try { localStorage.setItem(this.key, JSON.stringify(list)); } catch (e) { /* private mode */ } },
     add(change) { const list = this.read().filter(c => c.task !== change.task); list.push(change); this.write(list); this.badge(); },
@@ -90,7 +90,7 @@
       if (el) { el.hidden = !n; el.textContent = n ? t('Changes waiting for the internet: {0}').replace('{0}', n) : ''; }
     },
     async send() {
-      const list = this.read();
+      const list = this.read().slice(0,100);
       if (!list.length || !navigator.onLine) return;
       const token = (document.querySelector('meta[name=csrf-token]') || {}).content;
       try {
@@ -98,7 +98,9 @@
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify({ changes: list }) });
         if (!r.ok) return;
         const data = await r.json();
-        this.write([]);
+        const sent = new Set(list.slice(0,data.results.length).map(x=>JSON.stringify(x)));
+        this.write(this.read().filter(x=>!sent.has(JSON.stringify(x))));
+        if(sent.size && this.read().length) setTimeout(()=>this.send(),0);
         this.badge();
         const saved = data.results.filter(x => x.result === 'saved').length;
         const conflicts = data.results.filter(x => x.result === 'conflict');

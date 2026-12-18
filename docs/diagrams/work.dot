@@ -1,0 +1,33 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+rankdir=LR
+users [label="users",fillcolor="#EFF4FD"];
+workspaces [label="workspaces",fillcolor="#EFF4FD"];
+memberships [label="memberships",fillcolor="#EFF4FD"];
+projects [label="projects",fillcolor="#EFF4FD"];
+tasks [label="tasks",fillcolor="#DCF5ED"];
+subtasks [label="subtasks",fillcolor="#EFF4FD"];
+comments [label="comments",fillcolor="#EFF4FD"];
+task_labels [label="task_labels",fillcolor="#EFF4FD"];
+labels [label="labels",fillcolor="#EFF4FD"];
+sprints [label="sprints",fillcolor="#EFF4FD"];
+task_deps [label="task_deps",fillcolor="#EFF4FD"];
+memberships -> users [label="user_id"];
+memberships -> workspaces [label="workspace_id"];
+projects -> users [label="created_by"];
+tasks -> users [label="created_by"];
+tasks -> users [label="assignee_id"];
+tasks -> projects [label="project_id"];
+subtasks -> users [label="created_by"];
+subtasks -> tasks [label="task_id"];
+comments -> users [label="user_id"];
+comments -> tasks [label="task_id"];
+task_labels -> labels [label="label_id"];
+task_labels -> tasks [label="task_id"];
+labels -> workspaces [label="workspace_id"];
+sprints -> workspaces [label="workspace_id"];
+task_deps -> tasks [label="blocked_by"];
+task_deps -> tasks [label="task_id"];
+}

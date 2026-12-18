@@ -24,7 +24,7 @@
     <label>About<textarea name="bio" rows="3" maxlength="500">{{ u.bio or '' }}</textarea></label>
     <div class="row2"><label>Language<select name="lang">{% for code, name in LANGUAGES.items() %}<option value="{{ code }}" {{ 'selected' if u.lang == code }} translate="no">{{ name }}</option>{% endfor %}</select></label>
       <label>Reminders<select name="remind_days">{% for d, n in [(1, 'One day before the deadline'), (2, 'Two days before the deadline'), (3, 'Three days before the deadline'), (0, 'No reminders')] %}<option value="{{ d }}" {{ 'selected' if u.remind_days == d }}>{{ n }}</option>{% endfor %}</select></label></div>
-    <fieldset><legend>Colour</legend><div class="swatches">{% for c in COLORS %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if u.color == c }}><i style="background:{{ c }}"></i></label>{% endfor %}</div></fieldset>
+    <fieldset><legend>Colour</legend><div class="swatches">{% for c in COLORS %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if u.color == c }}><i data-tf-css="background:{{ c }}"></i></label>{% endfor %}</div></fieldset>
     <label class="toggle"><span>Send notifications by email</span><input type="checkbox" name="notify_email" value="1" {{ 'checked' if u.notify_email }}></label>
     <div class="form-actions"><button class="btn btn-primary">Save details</button></div>
   </form>
@@ -76,7 +76,7 @@
     {% for w in ws_of %}
       <tr><td><a href="{{ url_for('admin_workspace', ws=w.id) }}" translate="no">{{ w.name }}</a></td><td>{{ w.members }}</td><td>{{ w.open_tasks }}</td>
         <td><form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="ws_role"><input type="hidden" name="workspace" value="{{ w.id }}">
-          <select name="role" onchange="this.form.submit()" aria-label="Role">{% for r, n in [('member', 'Member'), ('admin', 'Admin')] %}<option value="{{ r }}" {{ 'selected' if w.role == r }}>{{ n }}</option>{% endfor %}</select></form></td>
+          <select name="role" data-submit aria-label="Role">{% for r, n in [('member', 'Member'), ('admin', 'Admin')] %}<option value="{{ r }}" {{ 'selected' if w.role == r }}>{{ n }}</option>{% endfor %}</select></form></td>
         <td><form method="post" data-confirm="Remove from this workspace? Their tasks there become unassigned."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="remove_ws"><input type="hidden" name="workspace" value="{{ w.id }}">
           <button class="btn btn-danger-ghost sm">Remove</button></form></td></tr>
     {% else %}<tr><td colspan="5"><div class="empty small">Not in any workspace.</div></td></tr>{% endfor %}

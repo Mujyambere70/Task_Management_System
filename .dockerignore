@@ -9,3 +9,5 @@ tools/strings_en.json
 screenshots
 console_version/*.txt
 .env
+
+docs

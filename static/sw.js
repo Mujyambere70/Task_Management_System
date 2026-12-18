@@ -1,7 +1,7 @@
 // TaskFlow service worker: Web Push notifications, a page to show when there is no internet (1.4), and in the
 // launch part of 1.4 the board works offline: the last board you opened is kept, and moves you make wait in
 // the page (app.js) until the internet is back.
-const CACHE = 'taskflow-1.4b';
+const CACHE = 'taskflow-1.5';
 const BOARD = 'taskflow-board';
 const OFFLINE = '/offline';
 self.addEventListener('install', e => {

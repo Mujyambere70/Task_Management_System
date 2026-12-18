@@ -1,5 +1,5 @@
 {% macro avatar(name, color, size='') -%}
-<span class="avatar {{ size }}" style="background:{{ color or '#94a3b8' }}" title="{{ name or 'Unassigned' }}">{{ (name or '?')|initials if name else '—' }}</span>
+<span class="avatar {{ size }}" data-tf-css="background:{{ color or '#94a3b8' }}" title="{{ name or 'Unassigned' }}">{{ (name or '?')|initials if name else '—' }}</span>
 {%- endmacro %}
 
 {% macro status_pill(status) -%}
@@ -24,7 +24,7 @@
 {%- endmacro %}
 
 {% macro project_tag(t) -%}
-{% if t.project_name %}<span class="ptag"><i class="dot" style="background:{{ t.project_color }}"></i><span translate="no">{{ t.project_name }}</span></span>{% endif %}
+{% if t.project_name %}<span class="ptag"><i class="dot" data-tf-css="background:{{ t.project_color }}"></i><span translate="no">{{ t.project_name }}</span></span>{% endif %}
 {%- endmacro %}
 
 {% macro activity_text(a) -%}

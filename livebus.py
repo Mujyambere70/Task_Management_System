@@ -18,6 +18,7 @@ the Poller: one light query per second (SELECT MAX(id) FROM events) through the 
 the number grows. LIVE_MODE=poll starts the Poller at once.
 """
 
+import logging
 import threading
 import time
 
@@ -118,12 +119,12 @@ class Listener:
         try:
             self.run_once(conn)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
         finally:
             try:
                 conn.close()
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
         return True
 
     def _loop(self):

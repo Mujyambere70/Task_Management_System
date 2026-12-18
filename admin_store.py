@@ -21,6 +21,7 @@ from datetime import datetime
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from db import identifiers, in_list
 from core import TaskError, is_example_email, now
 
 SITE_SETTINGS = {
@@ -369,7 +370,9 @@ class AdminMixin:
     # ================================================================ backup restore
     RESTORE_ORDER = ["users", "workspaces", "memberships", "projects", "sprints", "labels", "tasks", "task_labels",
                      "task_deps", "subtasks", "comments", "attachments", "time_entries", "notifications", "activity",
-                     "resumes", "ui_overrides", "settings"]
+                     "resumes", "ui_overrides", "settings", "board_columns", "custom_fields", "field_values",
+                     "automations", "saved_views", "task_templates", "translation_suggestions", "share_links",
+                     "qr_codes", "task_imports", "focus_sessions"]
 
     def restore_backup(self, admin_id, blob):
         """Replace all data with a backup made by TaskFlow (version 1.2 or 1.3). The login key is kept."""
@@ -392,7 +395,7 @@ class AdminMixin:
                 if t == "settings":
                     con.execute("DELETE FROM settings WHERE key NOT IN ('secret_key', 'vapid')")
                 else:
-                    con.execute(f"DELETE FROM {t}")                       # nosec B608 - fixed names
+                    con.execute(identifiers("DELETE FROM {t}", t=t))
             for t in self.RESTORE_ORDER:
                 have = set(con.columns(t))
                 for row in tables.get(t) or []:
@@ -402,14 +405,14 @@ class AdminMixin:
                     if not row:
                         continue
                     cols = list(row)
-                    con.execute(f"INSERT INTO {t} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",  # nosec B608
-                                [row[c] for c in cols])
+                    statement = in_list("INSERT INTO {table} ({names}) VALUES ({ids})", cols)
+                    query = identifiers(statement, table=t, names=cols)
+                    con.execute(query, [row[c] for c in cols])
                     n += 1
             if self.is_postgres:                                          # the next new id must follow the restored ones
                 for t in self.RESTORE_ORDER:
-                    if "id" in con.columns(t):
-                        con.execute(f"SELECT setval(pg_get_serial_sequence('{t}', 'id'), "       # nosec B608
-                                    f"GREATEST((SELECT COALESCE(MAX(id), 0) FROM {t}), 1))")
+                    if t in self.database.serial_tables:
+                        con.reset_sequence(t)
             self.log(con, admin_id if con.execute("SELECT 1 FROM users WHERE id = ?", (admin_id,)).fetchone() else None,
                      "backup_restored", f"{n} rows")
         import i18n

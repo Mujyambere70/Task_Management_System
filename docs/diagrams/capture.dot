@@ -1,0 +1,16 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+
+ "Choose input" -> {"Photo" "Meeting text"};
+ "Photo" -> "Find rectangles and colors" -> "Read text" -> "Preview";
+ "Meeting text" -> "Find actions and dates" -> "Preview";
+ "Preview" -> "Check workspace and token";
+ test[shape=diamond,label="Valid batch?"];
+ "Check workspace and token" -> test;
+ test -> "Preview" [label="  Correct errors"];
+ test -> "Create tasks and log" [label="  Yes"];
+ "Create tasks and log" -> "Commit" -> "Return task IDs";
+
+}

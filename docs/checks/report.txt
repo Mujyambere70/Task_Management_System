@@ -1,0 +1,17 @@
+PDF brackets and typography OK. No stale release or pending marker.
+DOCX brackets and typography OK. No stale release or pending marker.
+40 pages and 15 verified contents entries
+200 https://docs.python.org/3/
+200 https://flask.palletsprojects.com/en/stable/patterns/appfactories/
+200 https://www.sqlite.org/lang_transaction.html
+200 https://www.postgresql.org/docs/current/sql-notify.html
+200 https://docs.opencv.org/4.x/d5/d10/tutorial_js_root.html
+200 https://github.com/naptha/tesseract.js
+200 https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally
+200 https://pillow.readthedocs.io/en/stable/reference/Image.html
+200 https://pypi.org/project/reportlab/
+200 https://pypdfium2.readthedocs.io/en/stable/
+200 https://www.w3.org/TR/WCAG21/
+200 https://github.com/dequelabs/axe-core
+200 https://playwright.dev/python/
+200 https://graphviz.org/documentation/

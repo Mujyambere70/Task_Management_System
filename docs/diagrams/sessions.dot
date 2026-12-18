@@ -1,0 +1,26 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+rankdir=LR
+users [label="users",fillcolor="#EFF4FD"];
+workspaces [label="workspaces",fillcolor="#EFF4FD"];
+tasks [label="tasks",fillcolor="#DCF5ED"];
+task_imports [label="task_imports",fillcolor="#DCF5ED"];
+focus_sessions [label="focus_sessions",fillcolor="#DCF5ED"];
+time_entries [label="time_entries",fillcolor="#EFF4FD"];
+attachments [label="attachments",fillcolor="#EFF4FD"];
+notifications [label="notifications",fillcolor="#EFF4FD"];
+tasks -> users [label="created_by"];
+tasks -> users [label="assignee_id"];
+task_imports -> users [label="user_id"];
+task_imports -> workspaces [label="workspace_id"];
+focus_sessions -> users [label="user_id"];
+focus_sessions -> tasks [label="task_id"];
+focus_sessions -> workspaces [label="workspace_id"];
+time_entries -> users [label="user_id"];
+time_entries -> tasks [label="task_id"];
+attachments -> users [label="user_id"];
+attachments -> tasks [label="task_id"];
+notifications -> users [label="user_id"];
+}

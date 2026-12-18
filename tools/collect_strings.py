@@ -20,6 +20,14 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 import i18n  # noqa: E402
 
+if "--v5" in sys.argv:
+    from pathlib import Path
+    keys = json.loads((Path(HERE) / "v5_strings.json").read_text())
+    missing = [(p.stem,k) for p in (Path(ROOT) / "translations").glob("*.json")
+               for k in keys if not i18n.catalog(p.stem)[0].get(k)]
+    print(len(keys), "release strings per catalog. Missing", missing)
+    sys.exit(bool(missing))
+
 seen = []
 _orig = i18n.translate_text
 
@@ -43,6 +51,7 @@ i18n.translate_text = record
 if not MISSING:
     i18n.catalog = lambda lang: ({"__record__": "x"}, [])
 
+from demo_data import PASSWORD_USER
 from support import FakeNotifier  # noqa: E402
 from app import create_app  # noqa: E402
 
@@ -50,7 +59,7 @@ app = create_app(os.path.join(tempfile.mkdtemp(), "c.db"), testing=True, notifie
 store = app.store
 
 
-def client(email=None, password="Demo@1234"):
+def client(email=None, password=PASSWORD_USER):
     c = app.test_client()
     with c.session_transaction() as s:
         s["csrf"] = "x" * 32
@@ -109,8 +118,8 @@ member = client("anna@taskflow.demo")
 for url in ["/", "/team", "/profile", "/resumes", "/r/anna-petrova", "/admin", "/workspace/settings"]:
     member.get(url)
 fresh = client()
-fresh.post("/register", data={"name": "Empty Person", "email": "empty@teamtest.io", "password": "Secret123",
-                              "confirm": "Secret123", "csrf_token": "x" * 32})
+fresh.post("/register", data={"name": "Empty Person", "email": "empty@teamtest.io", "password": PASSWORD_USER,
+                              "confirm": PASSWORD_USER, "csrf_token": "x" * 32})
 with fresh.session_transaction() as s:
     s["lang"] = "ru"
 for url in ["/", "/board", "/tasks", "/projects", "/reports", "/resumes", "/notifications", "/team", "/calendar"]:

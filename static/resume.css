@@ -33,7 +33,7 @@ body.cv-embed { margin: 0; background: #e9ebf2; }
 .cv-headline { font-size: 11.5pt; margin-top: 4px !important; opacity: .9; }
 .cv-contacts { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 9pt; }
 .cv-contacts li { display: flex; align-items: center; gap: 5px; }
-.cv-contacts small { opacity: .7; font-size: 8pt; }
+.cv-contacts small { opacity: 1; font-size: 8pt; }
 .cv-photo { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid rgba(255,255,255,.85); }
 .cv-sec { margin-bottom: 15px; break-inside: avoid-page; }
 .cv-item { margin-bottom: 9px; break-inside: avoid; }

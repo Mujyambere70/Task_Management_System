@@ -28,6 +28,10 @@ class TaskFlowError(Exception):
 
 class TaskFlow:
     def __init__(self, base_url, key, timeout=20, retries=2):
+        target = urllib.parse.urlsplit(base_url)
+        if not target.hostname or target.username or target.password or not (
+                target.scheme == 'https' or (target.scheme == 'http' and target.hostname in ('localhost','127.0.0.1','::1'))):
+            raise ValueError("Use HTTPS or a local test server")
         self.base = base_url.rstrip("/") + "/api/v1"
         self.key, self.timeout, self.retries = key, timeout, retries
 
@@ -39,7 +43,7 @@ class TaskFlow:
             req = urllib.request.Request(url, data=data, method=method, headers={
                 "Authorization": f"Bearer {self.key}", "Content-Type": "application/json", "Accept": "application/json"})
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
                     return json.loads(resp.read().decode() or "{}")
             except urllib.error.HTTPError as e:
                 if e.code == 429 and attempt < self.retries:          # too many requests: wait as the server says

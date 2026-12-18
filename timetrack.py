@@ -9,7 +9,7 @@ The burndown chart shows, for every day of a period, how much work was still ope
 import math
 from datetime import date, datetime, timedelta
 
-from core import TaskError, count_case, now
+from core import TaskError, now
 
 MAX_TIMER_MINUTES = 12 * 60          # a forgotten timer counts at most 12 hours
 
@@ -21,6 +21,12 @@ def _minutes_between(start, end):
 
 
 class TimeMixin:
+    def log_focus(self, con, uid, ws, tid, session):
+        end = datetime.fromisoformat(session["started_at"]) + timedelta(minutes=session["minutes"])
+        con.execute("INSERT INTO time_entries(task_id, workspace_id, user_id, started_at, ended_at, minutes, note, created_at) "
+                    "VALUES (?,?,?,?,?,?,?,?)", (tid,ws,uid,session["started_at"],end.isoformat(sep=" "),session["minutes"],"[Pomodoro]",now()))
+        self.log(con,uid,"time_logged",f'{session["minutes"]} min [Pomodoro]',tid,ws=ws)
+
 
     def running_timer(self, user_id):
         with self.db() as con:
@@ -31,6 +37,9 @@ class TimeMixin:
     def start_timer(self, user_id, task_id):
         stopped = self.stop_timer(user_id)
         with self.db() as con:
+            self.lock_timer(con,user_id)
+            if con.execute("SELECT 1 FROM focus_sessions WHERE user_id=? AND state='running'",(user_id,)).fetchone():
+                raise TaskError("A focus timer is already running.")
             t = con.execute("SELECT workspace_id, title FROM tasks WHERE id = ?", (task_id,)).fetchone()
             if not t:
                 raise TaskError("Task not found.")
@@ -141,14 +150,11 @@ class TimeMixin:
         today = today or date.today()
         days = max(7, min(int(days or 14), 90))
         start = today - timedelta(days=days - 1)
-        where, args = ["workspace_id = ?"], [ws]
-        if project_id:
-            where.append("project_id = ?")
-            args.append(project_id)
+        args = [ws, int(project_id or 0), int(project_id or 0)]
         with self.db() as con:
             rows = [dict(r) for r in con.execute(
-                f"SELECT created_at, completed_at, due_date, estimate_minutes, status FROM tasks "
-                f"WHERE {' AND '.join(where)}", args)]
+                "SELECT created_at, completed_at, due_date, estimate_minutes, status FROM tasks "
+                "WHERE workspace_id=? AND (?=0 OR project_id=?)", args)]
         open_due = [r["due_date"] for r in rows if r["status"] != "done" and r["due_date"] and r["due_date"] > today.isoformat()]
         end = min(max([today] + [date.fromisoformat(d) for d in open_due]), today + timedelta(days=30))
 
@@ -193,7 +199,7 @@ class TimeMixin:
         """Open tasks and open estimated hours per member - helps to share the work fairly."""
         with self.db() as con:
             return [dict(r) for r in con.execute(
-                f"SELECT u.id, u.name, u.color, {count_case('t.id IS NOT NULL')} AS open_tasks, "
-                f"COALESCE(SUM(t.estimate_minutes), 0) AS open_minutes FROM memberships m JOIN users u ON u.id = m.user_id "
-                f"LEFT JOIN tasks t ON t.assignee_id = u.id AND t.workspace_id = m.workspace_id AND t.status != 'done' "
-                f"WHERE m.workspace_id = ? GROUP BY u.id, u.name, u.color ORDER BY lower(u.name)", (ws,))]
+                "SELECT u.id, u.name, u.color, COALESCE(SUM(CASE WHEN t.id IS NOT NULL THEN 1 ELSE 0 END), 0) AS open_tasks, "
+                "COALESCE(SUM(t.estimate_minutes), 0) AS open_minutes FROM memberships m JOIN users u ON u.id = m.user_id "
+                "LEFT JOIN tasks t ON t.assignee_id = u.id AND t.workspace_id = m.workspace_id AND t.status != 'done' "
+                "WHERE m.workspace_id = ? GROUP BY u.id, u.name, u.color ORDER BY lower(u.name)", (ws,))]

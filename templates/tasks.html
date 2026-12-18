@@ -23,40 +23,40 @@
 <form class="filters" method="get">
   <input type="hidden" name="status" value="{{ args.get('status', '') }}">
   <input type="search" name="q" value="{{ args.get('q', '') }}" placeholder="Search title or description…">
-  <select name="assignee">
+  <select aria-label="Assignee" name="assignee">
     <option value="">Anyone</option>
     <option value="none" {{ 'selected' if args.get('assignee') == 'none' }}>Unassigned</option>
     {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if args.get('assignee') == u.id|string }}>{{ u.name }}{{ ' (me)' if u.id == user.id }}</option>{% endfor %}
   </select>
-  <select name="creator">
+  <select aria-label="Created by" name="creator">
     <option value="">Created by anyone</option>
     <option value="{{ user.id }}" {{ 'selected' if args.get('creator') == user.id|string }}>Created by me</option>
     {% for u in users if u.id != user.id %}<option value="{{ u.id }}" {{ 'selected' if args.get('creator') == u.id|string }}>Created by {{ u.name }}</option>{% endfor %}
   </select>
-  <select name="project">
+  <select aria-label="Project" name="project">
     <option value="">All projects</option>
     {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if args.get('project') == p.id|string }}>{{ p.name }}</option>{% endfor %}
   </select>
-  <select name="priority">
+  <select aria-label="Priority" name="priority">
     <option value="">Any priority</option>
     {% for k, n in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if args.get('priority') == k }}>{{ n }}</option>{% endfor %}
   </select>
-  {% if labels %}<select name="label">
+  {% if labels %}<select aria-label="Label" name="label">
     <option value="">Any label</option>
     {% for lb in labels %}<option value="{{ lb.id }}" {{ 'selected' if args.get('label') == lb.id|string }}>{{ lb.name }}</option>{% endfor %}
   </select>{% endif %}
-  {% if sprints %}<select name="sprint">
+  {% if sprints %}<select aria-label="Sprint" name="sprint">
     <option value="">Any sprint</option>
     <option value="none" {{ 'selected' if args.get('sprint') == 'none' }}>Backlog (no sprint)</option>
     {% for sp in sprints %}<option value="{{ sp.id }}" {{ 'selected' if args.get('sprint') == sp.id|string }}>{{ sp.name }}</option>{% endfor %}
   </select>{% endif %}
-  <select name="due">
+  <select aria-label="Due date" name="due">
     <option value="">Any due date</option>
     <option value="overdue" {{ 'selected' if args.get('due') == 'overdue' }}>Overdue</option>
     <option value="today" {{ 'selected' if args.get('due') == 'today' }}>Due today</option>
     <option value="week" {{ 'selected' if args.get('due') == 'week' }}>Next 7 days</option>
   </select>
-  <select name="sort">
+  <select aria-label="Sort" name="sort">
     {% for k, n in [('due', 'Sort: due date'), ('priority', 'Sort: priority'), ('newest', 'Sort: newest'), ('updated', 'Sort: recently updated'), ('title', 'Sort: title')] %}
     <option value="{{ k }}" {{ 'selected' if args.get('sort', 'due') == k }}>{{ n }}</option>{% endfor %}
   </select>
@@ -84,11 +84,11 @@
 {% endif %}
 <div class="card flush">
   <table class="table">
-    <thead><tr>{% if admin %}<th class="cbx"><input type="checkbox" id="checkAll" title="Select all"></th>{% endif %}<th style="width:40%">Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th></th></tr></thead>
+    <thead><tr>{% if admin %}<th class="cbx"><input type="checkbox" id="checkAll" title="Select all"></th>{% endif %}<th data-tf-css="width:40%">Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th></th></tr></thead>
     <tbody>
     {% for t in tasks %}
       <tr class="{{ 'is-done' if t.status == 'done' }}">
-        {% if admin %}<td class="cbx"><input type="checkbox" name="ids" value="{{ t.id }}" form="bulkForm" class="row-check"></td>{% endif %}
+        {% if admin %}<td class="cbx"><input type="checkbox" name="ids" value="{{ t.id }}" form="bulkForm" class="row-check" aria-label="{{ t.title }}"></td>{% endif %}
         <td><a class="t-title" href="{{ url_for('task_detail', task_id=t.id) }}" translate="no">{{ t.title }}</a>
           <div class="meta">{{ m.project_tag(t) }}{{ m.checklist(t) }}{{ m.extras(t) }}{% if t.comment_count %}<span class="cc"><svg class="i"><use href="#i-chat"/></svg>{{ t.comment_count }}</span>{% endif %}</div></td>
         <td>{{ m.status_pill(t.status) }}</td>

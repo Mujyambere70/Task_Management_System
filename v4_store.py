@@ -21,6 +21,7 @@ v4_store.py - the data rules added in TaskFlow 1.4.
   single sign-on    accounts linked to Google / Microsoft sign-in (oidc.py)
 """
 
+import logging
 import hashlib
 import hmac
 import ipaddress
@@ -35,6 +36,7 @@ import urllib.request
 from collections import Counter
 from datetime import date, datetime, timedelta
 
+from db import in_list
 from core import TaskError, is_example_email, now
 
 V4_SCHEMA = """
@@ -520,8 +522,8 @@ class V4Mixin:
         if not ids:
             return out
         with self.db() as con:
-            for r in con.execute(f"SELECT task_id, field_id, value FROM field_values WHERE task_id IN "
-                                 f"({','.join('?' * len(ids))})", ids):
+            for r in con.execute(in_list("SELECT task_id, field_id, value FROM field_values WHERE task_id IN "
+                                 "({ids})", ids), ids):
                 out[r[0]][r[1]] = r[2]
         return out
 
@@ -917,6 +919,8 @@ class V4Mixin:
                           for r in part]
                 lines.append("")
         lines.append(self.site("mail_signature"))
+        from v5_store import highlights
+        lines[2:2] = [tr("Key Highlights"), *highlights(r["title"] for r in rows), ""]
         return tr("Your TaskFlow week"), "\n".join(lines)
 
     def send_digests(self, today=None, force=False):
@@ -1128,7 +1132,7 @@ class V4Mixin:
                     con.execute("UPDATE attachments SET data = '', storage = 's3', storage_key = ? WHERE id = ?",
                                 (key, aid))
             except Exception:                         # storage down: the file stays in the database
-                pass
+                logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
         return aid
 
     def attachment(self, attachment_id, with_data=False):
@@ -1145,7 +1149,7 @@ class V4Mixin:
             try:
                 self.objects.delete(r["storage_key"])
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Background operation failed", exc_info=True)
         return task_id
 
     def storage_summary(self):

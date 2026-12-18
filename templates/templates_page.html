@@ -33,11 +33,11 @@
     <label>Task title<input name="title" maxlength="120" required value="{{ edit.title if edit else '' }}" placeholder="Write the monthly report"></label>
     <label>Description<textarea name="description" rows="3">{{ edit.description if edit else '' }}</textarea></label>
     <div class="form-row">
-      <label>Priority<select name="priority">{% for k, n in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if (edit.priority if edit else 'medium') == k }}>{{ n }}</option>{% endfor %}</select></label>
+      <label>Priority<select aria-label="Priority" name="priority">{% for k, n in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if (edit.priority if edit else 'medium') == k }}>{{ n }}</option>{% endfor %}</select></label>
       <label>Project<select name="project_id"><option value="">No project</option>{% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if edit and edit.project_id|string == p.id|string }}>{{ p.name }}</option>{% endfor %}</select></label>
       <label>Estimate<input name="estimate" placeholder="2h 30m" value="{{ (edit.estimate if edit and edit.estimate is defined else (edit.estimate_minutes|hours if edit and edit.estimate_minutes else '')) }}"></label>
     </div>
-    {% if labels %}<fieldset class="checks"><legend>Labels</legend>{% for lb in labels %}<label class="check"><input type="checkbox" name="labels" value="{{ lb.id }}" {{ 'checked' if edit and lb.id in edit.labels }}> <span class="label-chip sm" style="--c: {{ lb.color }}" translate="no">{{ lb.name }}</span></label>{% endfor %}</fieldset>{% endif %}
+    {% if labels %}<fieldset class="checks"><legend>Labels</legend>{% for lb in labels %}<label class="check"><input type="checkbox" name="labels" value="{{ lb.id }}" {{ 'checked' if edit and lb.id in edit.labels }}> <span class="label-chip sm" data-tf-css="--c: {{ lb.color }}" translate="no">{{ lb.name }}</span></label>{% endfor %}</fieldset>{% endif %}
     <label>Checklist<textarea name="checklist" rows="5" placeholder="One step per line">{{ edit.steps|join('\n') if edit else '' }}</textarea><small>One step per line (at most 30).</small></label>
     <div class="form-actions">{% if edit and edit.id %}<a class="btn btn-ghost" href="{{ url_for('templates_page') }}">Cancel</a>{% endif %}<button class="btn btn-primary">Save template</button></div>
   </form>

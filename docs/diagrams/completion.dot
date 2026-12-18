@@ -1,0 +1,14 @@
+digraph G {
+ graph [bgcolor="white", dpi=155, pad=.14, nodesep=.27, ranksep=.38, fontname="DejaVu Sans", fontsize=11, size="8,9"]
+ node [shape=box, style="rounded,filled",fillcolor="#EFF4FD", color="#6F91C6", fontname="DejaVu Sans", fontcolor="#153467", margin=".16,.10", fontsize=11]
+ edge [color="#6185AF", fontname="DejaVu Sans", fontsize=9, arrowsize=.65]
+
+ "Complete task" -> "Check blockers" -> "Mark done";
+ "Mark done" -> "Claim repeat once";
+ check[shape=diamond,label="Claim succeeded?"];
+ "Claim repeat once" -> check;
+ check -> "Find next active member" [label="  Yes"];
+ "Find next active member" -> "Copy checklist and labels" -> "Queue assignment" -> "Log creation" -> "Commit";
+ check -> "Commit" [label="  No new copy"];
+
+}
