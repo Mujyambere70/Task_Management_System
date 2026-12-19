@@ -1,13 +1,13 @@
 TaskFlow 1.5 report review
-Source and deployment evidence: 1590d88, GitHub Actions run 50432090355.
+Source and deployment evidence: c270774, GitHub Actions run 50434535164.
 SQLite: 330 discovered, 329 passed, 1 skipped. PostgreSQL: 330 discovered, 328 passed, 2 skipped.
 The test inventory matches all six test files and all sixteen test_v5.py cases.
 Checked all 345 field names and types against the 41 application tables in docs/schema.json. The schema contains 48 foreign keys.
-All 147 previous media files retained. Added 37 fresh screenshots from the TaskFlow 1.5 demo fixture in Chromium.
-132 PDF pages. Two-pass LibreOffice export. All 370 contents, figure and table references matched.
+All 184 existing media files retained. Database tables 13 to 51 are arranged in two independent columns on pages 45 to 49. Table 52 is on page 56.
+117 PDF pages. Two-pass LibreOffice export. All 370 contents, figure and table references matched.
 173 numbered figures and 70 numbered tables. No long dashes or curly quotes. Parentheses, brackets and braces balance in both formats.
 Chapter 5 contains 156 UI screenshots on 26 pages. Each gallery page has six screenshots and six captions. Images keep their aspect ratio, with no overlapping text or other images.
-Pages 84 to 100 cover the visual history and mobile comparison. Pages 103 to 111 show the 1.5 desktop and mobile layouts.
+Pages 73 to 89 cover the visual history and mobile comparison. Pages 92 to 100 show the 1.5 desktop and mobile layouts.
 The numbers 314 and 39 refer to the 1.4 launch baseline, not the current release.
 Checked 46 distinct HTTP(S) addresses in the report.
 200 https://cheatsheetseries.owasp.org/
@@ -29,8 +29,8 @@ Checked 46 distinct HTTP(S) addresses in the report.
 200 https://flask.palletsprojects.com/
 200 https://fly.io/docs/
 200 https://github.com/Mujyambere70/Task_Management_System
-200 https://github.com/Mujyambere70/Task_Management_System/actions/runs/50432090355
-200 https://github.com/Mujyambere70/Task_Management_System/tree/1590d88bb27a4cc31b67d9917f8292c59a1ce17d
+200 https://github.com/Mujyambere70/Task_Management_System/actions/runs/50434535164
+200 https://github.com/Mujyambere70/Task_Management_System/tree/c270774c466796133cf1caa98984f6beeea046f9
 200 https://github.com/dequelabs/axe-core
 200 https://github.com/naptha/tesseract.js
 200 https://graphviz.org/documentation/
