@@ -1,17 +1,46 @@
-PDF brackets and typography OK. No stale release or pending marker.
-DOCX brackets and typography OK. No stale release or pending marker.
-40 pages and 15 verified contents entries
-200 https://docs.python.org/3/
-200 https://flask.palletsprojects.com/en/stable/patterns/appfactories/
-200 https://www.sqlite.org/lang_transaction.html
-200 https://www.postgresql.org/docs/current/sql-notify.html
-200 https://docs.opencv.org/4.x/d5/d10/tutorial_js_root.html
-200 https://github.com/naptha/tesseract.js
+Original report retained all 119 media files. Updated report has 50 tables and 134 inline images.
+130 PDF pages. Two-pass check of 298 contents, figure and table entries. Zero long dashes in DOCX or PDF.
+200 https://cheatsheetseries.owasp.org/
+200 https://core.telegram.org/bots/api
+200 https://cryptography.io/en/latest/fernet/
+200 https://developer.apple.com/documentation/sign_in_with_apple/sign_in_with_apple_rest_api
+200 https://developer.mozilla.org/
+200 https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API
+200 https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API
 200 https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally
-200 https://pillow.readthedocs.io/en/stable/reference/Image.html
-200 https://pypi.org/project/reportlab/
-200 https://pypdfium2.readthedocs.io/en/stable/
-200 https://www.w3.org/TR/WCAG21/
+200 https://developers.google.com/calendar/api/v3/reference/events
+200 https://developers.google.com/identity/openid-connect/openid-connect
+200 https://docs.aws.amazon.com/
+200 https://docs.github.com/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
+200 https://docs.opencv.org/4.x/d5/d10/tutorial_js_root.html
+200 https://docs.python.org/3/
+200 https://docs.reportlab.com/
+200 https://flask-sock.readthedocs.io/
+200 https://flask.palletsprojects.com/
+200 https://flask.palletsprojects.com/en/stable/patterns/appfactories/
+200 https://fly.io/docs/
 200 https://github.com/dequelabs/axe-core
-200 https://playwright.dev/python/
+200 https://github.com/naptha/tesseract.js
 200 https://graphviz.org/documentation/
+200 https://jinja.palletsprojects.com/
+200 https://jsonresume.org/schema
+200 https://learn.microsoft.com/entra/identity-platform/
+200 https://learn.microsoft.com/graph/api/user-post-events
+200 https://neon.tech/docs
+200 https://neon.tech/docs/connect/connection-pooling
+200 https://openid.net/specs/openid-connect-core-1_0.html
+200 https://owasp.org/www-project-top-ten/
+200 https://pillow.readthedocs.io/en/stable/reference/Image.html
+200 https://playwright.dev/python/
+200 https://pypdfium2.readthedocs.io/en/stable/
+200 https://pypi.org/project/reportlab/
+200 https://scrumguides.org/
+200 https://segno.readthedocs.io/
+200 https://spec.openapis.org/oas/v3.0.3
+200 https://werkzeug.palletsprojects.com/
+200 https://www.postgresql.org/docs/16/sql-notify.html
+200 https://www.postgresql.org/docs/current/sql-notify.html
+200 https://www.sqlite.org/docs.html
+200 https://www.sqlite.org/lang_transaction.html
+200 https://www.w3.org/TR/WCAG21/
+200 https://yandex.ru/dev/id/doc/en/
