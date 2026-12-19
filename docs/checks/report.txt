@@ -1,5 +1,13 @@
-Original report retained all 119 media files. Updated report has 50 tables and 134 inline images.
-130 PDF pages. Two-pass check of 298 contents, figure and table entries. Zero long dashes in DOCX or PDF.
+TaskFlow 1.5 report review
+Source and deployment evidence: c2184a1, GitHub Actions run 50429754500.
+SQLite: 330 discovered, 329 passed, 1 skipped. PostgreSQL: 330 discovered, 328 passed, 2 skipped.
+The test inventory matches all six test files and all sixteen test_v5.py cases.
+Checked all 345 field names and types against the 41 application tables in docs/schema.json. The schema contains 48 foreign keys.
+All 145 previous media files retained, including the 119 original media files. Two new Graphviz diagrams added.
+130 PDF pages. Two-pass LibreOffice export. All 302 contents, figure and table references matched.
+121 numbered figures and 70 numbered tables. No long dashes or curly quotes. Parentheses, brackets and braces balance in both formats.
+The numbers 314 and 39 refer to the 1.4 launch baseline, not the current release.
+Checked 46 distinct HTTP(S) addresses in the report.
 200 https://cheatsheetseries.owasp.org/
 200 https://core.telegram.org/bots/api
 200 https://cryptography.io/en/latest/fernet/
@@ -17,8 +25,10 @@ Original report retained all 119 media files. Updated report has 50 tables and 1
 200 https://docs.reportlab.com/
 200 https://flask-sock.readthedocs.io/
 200 https://flask.palletsprojects.com/
-200 https://flask.palletsprojects.com/en/stable/patterns/appfactories/
 200 https://fly.io/docs/
+200 https://github.com/Mujyambere70/Task_Management_System
+200 https://github.com/Mujyambere70/Task_Management_System/actions/runs/50429754500
+200 https://github.com/Mujyambere70/Task_Management_System/tree/c2184a158e68fe934994e56824c3ad801e1f9390
 200 https://github.com/dequelabs/axe-core
 200 https://github.com/naptha/tesseract.js
 200 https://graphviz.org/documentation/
@@ -26,12 +36,14 @@ Original report retained all 119 media files. Updated report has 50 tables and 1
 200 https://jsonresume.org/schema
 200 https://learn.microsoft.com/entra/identity-platform/
 200 https://learn.microsoft.com/graph/api/user-post-events
+200 https://michel-taskflow.fly.dev
 200 https://neon.tech/docs
 200 https://neon.tech/docs/connect/connection-pooling
 200 https://openid.net/specs/openid-connect-core-1_0.html
 200 https://owasp.org/www-project-top-ten/
 200 https://pillow.readthedocs.io/en/stable/reference/Image.html
 200 https://playwright.dev/python/
+200 https://pypdf.readthedocs.io/en/stable/
 200 https://pypdfium2.readthedocs.io/en/stable/
 200 https://pypi.org/project/reportlab/
 200 https://scrumguides.org/
@@ -39,8 +51,6 @@ Original report retained all 119 media files. Updated report has 50 tables and 1
 200 https://spec.openapis.org/oas/v3.0.3
 200 https://werkzeug.palletsprojects.com/
 200 https://www.postgresql.org/docs/16/sql-notify.html
-200 https://www.postgresql.org/docs/current/sql-notify.html
 200 https://www.sqlite.org/docs.html
-200 https://www.sqlite.org/lang_transaction.html
 200 https://www.w3.org/TR/WCAG21/
 200 https://yandex.ru/dev/id/doc/en/
